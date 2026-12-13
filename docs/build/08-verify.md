@@ -42,26 +42,30 @@ production URL on HTTPS opening from a QR on a phone that has never visited it; 
 
 ## Device matrix (T23)
 
+Status: `BLOCKED (awaiting T22 HTTPS deployment & physical demo phones from Open Input 7)`
+
 | Role | Device | OS | Browser | Viewport | Geolocation & Draw | Photo Check | Passport & QR | Pass / Fail | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Android phone | | | Chrome | | | | | | |
-| iPhone | | | Safari | | | | | | |
-| Booth laptop | | | | 1280 px | | | | | |
+| Android phone | `[pending Open Input 7]` | Android | Chrome | 390 px | BLOCKED | BLOCKED | BLOCKED | BLOCKED | Awaiting T22 HTTPS deployment & physical phone |
+| iPhone | `[pending Open Input 7]` | iOS | Safari | 390 px | BLOCKED | BLOCKED | BLOCKED | BLOCKED | Awaiting T22 HTTPS deployment & physical phone |
+| Booth laptop | `[pending Open Input 7]` | macOS / Windows | Chrome | 390 px / 1280 px | BLOCKED | BLOCKED | BLOCKED | BLOCKED | Awaiting T22 HTTPS deployment & physical hardware |
 
 ## Airplane-mode 10-step checklist (T23)
 
+Status: `BLOCKED (awaiting T22 HTTPS deployment & physical demo phones from Open Input 7)`
+
 | Step | Action | Expected | Android | iPhone | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Open lot passport `LOT-DEMO-A` via QR / URL | Plots, statuses, check date, named sources, fingerprint; "demo data" + "cached" badge | | | |
-| 2 | Open dashboard `/map` with all 8 plots coloured | 5 green, 1 yellow, 2 red; Esri attribution visible; headline counts computed | | | |
-| 3 | Tap red plot (`P003`) | R1 hit with 0.34 ha and 2022 shown as full sentence | | | |
-| 4 | Tap "Screen live" (offline fallback) | Serves cached fixture cleanly with no error dialog; shows cached date | | | |
-| 5 | Tap yellow plot (`P002`) | R3 and R4 reasons shown with what clears R4 | | | |
-| 6 | Draw a 3-corner plot | Live equal-area ha shown; save returns status (or graceful cached/off-location note) | | | |
-| 7 | Optional field photo check | Shows class/reason or "photo check unavailable" cleanly without crash | | | |
-| 8 | Open `/lots` | `LOT-DEMO-A` READY, `LOT-DEMO-B` BLOCKED naming `P003`, `P005` cap refusal works | | | |
-| 9 | Export EU file on `LOT-DEMO-A` | GeoJSON passes geometry checks; `P004` exported as Point + Area | | | |
-| 10 | Open `/assist` and ask prepared question | Answer with check badge, no unverified numbers | | | |
+| 1 | Open lot passport `LOT-DEMO-A` via QR / URL | Plots, statuses, check date, named sources, fingerprint; "demo data" + "cached" badge | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 2 | Open dashboard `/map` with all 8 plots coloured | 5 green, 1 yellow, 2 red; Esri attribution visible; headline counts computed | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 3 | Tap red plot (`P003`) | R1 hit with 0.34 ha and 2022 shown as full sentence | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 4 | Tap "Screen live" (offline fallback) | Serves cached fixture cleanly with no error dialog; shows cached date | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 5 | Tap yellow plot (`P002`) | R3 and R4 reasons shown with what clears R4 | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 6 | Draw a 3-corner plot | Live equal-area ha shown; save returns status (or graceful cached/off-location note) | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 7 | Optional field photo check | Shows class/reason or "photo check unavailable" cleanly without crash | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 8 | Open `/lots` | `LOT-DEMO-A` READY, `LOT-DEMO-B` BLOCKED naming `P003`, `P005` cap refusal works | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 9 | Export EU file on `LOT-DEMO-A` | GeoJSON passes geometry checks; `P004` exported as Point + Area | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
+| 10 | Open `/assist` and ask prepared question | Answer with check badge, no unverified numbers | BLOCKED | BLOCKED | Awaiting T22 HTTPS & phones |
 
 ## Timed rehearsals (T24)
 
