@@ -26,10 +26,11 @@ import {
 
 export const GFW_BASE_URL = 'https://data-api.globalforestwatch.org';
 export const MAX_QUERIES_PER_SCREENING = 4;
-export const DEFAULT_TOTAL_TIMEOUT_MS = 15000;
-export const DEFAULT_MIN_SPACING_MS = 1000;
+export const DEFAULT_TOTAL_TIMEOUT_MS = 25000;
+export const DEFAULT_MIN_SPACING_MS = 350;
 export const DEFAULT_MAX_RETRIES = 2;
 export const DEFAULT_RETRY_BASE_MS = 300;
+const MAX_REDIRECT_HOPS = 3;
 
 export const GFW_DATASETS = {
   loss: {
@@ -160,6 +161,15 @@ function createRequestScheduler(minSpacingMs: number): RequestScheduler {
   };
 }
 
+function isRedirectStatus(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+}
+
+function resolveGfwRedirectUrl(currentUrl: string, locationHeader: string): string {
+  const resolved = new URL(locationHeader, currentUrl);
+  return new URL(`${resolved.pathname}${resolved.search}`, GFW_BASE_URL).toString();
+}
+
 async function fetchJsonWithRetry(
   url: string,
   init: RequestInit,
@@ -181,10 +191,24 @@ async function fetchJsonWithRetry(
 
     let res: Response;
     try {
-      res = await opts.fetchImpl(url, {
-        ...init,
-        signal: opts.signal,
-      });
+      let currentUrl = url;
+      let hop = 0;
+      while (true) {
+        res = await opts.fetchImpl(currentUrl, {
+          ...init,
+          redirect: 'manual',
+          signal: opts.signal,
+        });
+        if (!isRedirectStatus(res.status)) {
+          break;
+        }
+        const location = res.headers.get('location');
+        if (!location || hop >= MAX_REDIRECT_HOPS) {
+          break;
+        }
+        currentUrl = resolveGfwRedirectUrl(currentUrl, location);
+        hop += 1;
+      }
     } catch (err) {
       const { errorKind } = classifyError(err);
       if (errorKind === 'timeout' || opts.signal?.aborted || attempt >= opts.maxRetries) {
@@ -310,6 +334,53 @@ export async function runGfwQuery<TRow = Record<string, unknown>>(
   throw new Error(`GFW query ${dataset}/${version} returned unexpected payload shape`);
 }
 
+export async function runGfwGeometryQuery<TRow = Record<string, unknown>>(
+  dataset: string,
+  version: string,
+  sql: string,
+  geometry: GeoJsonGeometry,
+  apiKey: string,
+  opts: {
+    fetchImpl?: typeof fetch;
+    scheduler?: RequestScheduler;
+    maxRetries?: number;
+    retryBaseMs?: number;
+    signal?: AbortSignal;
+  } = {}
+): Promise<TRow[]> {
+  assertServerOnly();
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const scheduler = opts.scheduler ?? createRequestScheduler(0);
+  const maxRetries = opts.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const retryBaseMs = opts.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
+
+  const url = `${GFW_BASE_URL}/dataset/${encodeURIComponent(dataset)}/${encodeURIComponent(
+    version
+  )}/query/json`;
+
+  const json = await fetchJsonWithRetry(
+    url,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-api-key': apiKey,
+      },
+      body: JSON.stringify({ sql, geometry }),
+    },
+    { fetchImpl, scheduler, maxRetries, retryBaseMs, signal: opts.signal }
+  );
+
+  if (Array.isArray(json)) {
+    return json as TRow[];
+  }
+  if (json && typeof json === 'object' && Array.isArray((json as { data?: unknown }).data)) {
+    return (json as { data: TRow[] }).data;
+  }
+  throw new Error(`GFW geometry query ${dataset}/${version} returned unexpected payload shape`);
+}
+
 function makeFailureResult<T>(
   source: string,
   version: string,
@@ -410,60 +481,9 @@ export async function fetchGfwSourceBundle(
 
   const scheduler = createRequestScheduler(minSpacingMs);
   let queryCount = 0;
-  let geostoreId: string | null = null;
 
   try {
     incrementUpstreamCalls(1);
-
-    try {
-      geostoreId = await createGeostore(plot.geometry, apiKey, {
-        fetchImpl,
-        scheduler,
-        maxRetries,
-        retryBaseMs,
-        signal: controller.signal,
-      });
-    } catch (err) {
-      const { errorKind, message } = classifyError(err);
-      const checkedAt = new Date().toISOString();
-      return {
-        bundle: {
-          loss: makeFailureResult(
-            GFW_DATASETS.loss.label,
-            GFW_DATASETS.loss.version,
-            checkedAt,
-            errorKind,
-            message
-          ),
-          baseline: makeFailureResult(
-            GFW_DATASETS.baseline.label,
-            GFW_DATASETS.baseline.version,
-            checkedAt,
-            errorKind,
-            message
-          ),
-          legal: makeFailureResult(
-            GFW_DATASETS.legal.label,
-            GFW_DATASETS.legal.version,
-            checkedAt,
-            errorKind,
-            message
-          ),
-          alerts: makeFailureResult(
-            GFW_DATASETS.alerts.label,
-            GFW_DATASETS.alerts.version,
-            checkedAt,
-            errorKind,
-            message
-          ),
-        },
-        cached: false,
-        cacheKey,
-        cachedAt: checkedAt,
-        ageSeconds: 0,
-        geostoreId: null,
-      };
-    }
 
     const executeBoundedQuery = async <TRow>(
       dataset: string,
@@ -474,7 +494,7 @@ export async function fetchGfwSourceBundle(
         throw new Error(`Exceeded max ${MAX_QUERIES_PER_SCREENING} queries per screening`);
       }
       queryCount += 1;
-      return runGfwQuery<TRow>(dataset, version, sql, geostoreId as string, apiKey, {
+      return runGfwGeometryQuery<TRow>(dataset, version, sql, plot.geometry, apiKey, {
         fetchImpl,
         scheduler,
         maxRetries,
@@ -506,6 +526,7 @@ export async function fetchGfwSourceBundle(
       };
     } catch (err) {
       const { errorKind, message } = classifyError(err);
+      console.error('[GFW]', plot.id, 'q1-loss', errorKind, message);
       lossResult = makeFailureResult(
         GFW_DATASETS.loss.label,
         GFW_DATASETS.loss.version,
@@ -550,6 +571,7 @@ export async function fetchGfwSourceBundle(
       }
     } catch (err) {
       const { errorKind, message } = classifyError(err);
+      console.error('[GFW]', plot.id, 'q2-baseline', errorKind, message);
       baselineResult = makeFailureResult(
         GFW_DATASETS.baseline.label,
         GFW_DATASETS.baseline.version,
@@ -602,6 +624,7 @@ export async function fetchGfwSourceBundle(
       }
     } catch (err) {
       const { errorKind, message } = classifyError(err);
+      console.error('[GFW]', plot.id, 'q3-legal', errorKind, message);
       legalResult = makeFailureResult(
         GFW_DATASETS.legal.label,
         GFW_DATASETS.legal.version,
@@ -637,6 +660,7 @@ export async function fetchGfwSourceBundle(
       };
     } catch (err) {
       const { errorKind, message } = classifyError(err);
+      console.error('[GFW]', plot.id, 'q4-alerts', errorKind, message);
       alertsResult = makeFailureResult(
         GFW_DATASETS.alerts.label,
         GFW_DATASETS.alerts.version,
@@ -659,7 +683,7 @@ export async function fetchGfwSourceBundle(
       cacheKey,
       cachedAt: new Date().toISOString(),
       ageSeconds: 0,
-      geostoreId,
+      geostoreId: null,
     };
 
     const allSucceeded =

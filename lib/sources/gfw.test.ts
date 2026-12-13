@@ -28,19 +28,23 @@ const samplePlot: Plot = {
   },
 };
 
-function makeSuccessFetch(capturedHeaders: Array<HeadersInit | undefined>, capturedUrls: string[]) {
+function makeSuccessFetch(
+  capturedHeaders: Array<HeadersInit | undefined>,
+  capturedUrls: string[],
+  capturedBodies: Array<Record<string, unknown>>
+) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     capturedUrls.push(url);
     capturedHeaders.push(init?.headers);
+    const body =
+      typeof init?.body === 'string'
+        ? (JSON.parse(init.body) as Record<string, unknown>)
+        : {};
+    capturedBodies.push(body);
+    const sql = String(body.sql ?? '');
 
-    if (url.endsWith('/geostore')) {
-      return new Response(
-        JSON.stringify({ data: { id: 'geo-uuid-123' }, status: 'success' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
-    if (url.includes('/umd_tree_cover_loss/') && url.includes(encodeURIComponent('GROUP BY 1 ORDER BY 1'))) {
+    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY 1 ORDER BY 1')) {
       return new Response(
         JSON.stringify({
           data: [
@@ -57,13 +61,19 @@ function makeSuccessFetch(capturedHeaders: Array<HeadersInit | undefined>, captu
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (url.includes('/umd_tree_cover_loss/') && url.includes(encodeURIComponent('GROUP BY 1, 2'))) {
+    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY 1, 2')) {
       return new Response(
         JSON.stringify({ data: [{ state_forest: null, iucn_cat: null, ha: 6.1 }] }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     }
-    if (url.includes('/gfw_integrated_alerts/')) {
+    if (url.includes('/gfw_integrated_alerts/latest/query/json')) {
+      return new Response(null, {
+        status: 307,
+        headers: { Location: 'http://gfw-data-api-elb-123.us-east-1.elb.amazonaws.com/dataset/gfw_integrated_alerts/v20261213/query/json' },
+      });
+    }
+    if (url.includes('/gfw_integrated_alerts/v20261213/query/json')) {
       return new Response(JSON.stringify({ data: [] }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -112,11 +122,12 @@ describe('lib/sources/gfw', () => {
     expect(res.bundle.alerts.errorKind).toBe('missing_key');
   });
 
-  it('runs POST /geostore + 4 exact SQL queries with x-api-key header and caches for 24h under jl:screen:<plotId>:<date>', async () => {
+  it('runs 4 POST geometry SQL queries with x-api-key, rewrites 307 redirects onto GFW_BASE_URL, and caches 24h under jl:screen:<plotId>:<date>', async () => {
     process.env.GFW_API_KEY = 'test-gfw-key';
     const capturedHeaders: Array<HeadersInit | undefined> = [];
     const capturedUrls: string[] = [];
-    const mockFetch = makeSuccessFetch(capturedHeaders, capturedUrls);
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const mockFetch = makeSuccessFetch(capturedHeaders, capturedUrls, capturedBodies);
 
     const first = await fetchGfwSourceBundle(samplePlot, {
       fetchImpl: mockFetch,
@@ -128,7 +139,7 @@ describe('lib/sources/gfw', () => {
     expect(first.cached).toBe(false);
     expect(first.cacheKey).toBe(screenCacheKey('P003', '2026-12-13'));
     expect(first.cacheKey).toBe('jl:screen:P003:2026-12-13');
-    expect(first.geostoreId).toBe('geo-uuid-123');
+    expect(first.geostoreId).toBeNull();
     expect(first.bundle.loss.ok).toBe(true);
     expect(first.bundle.loss.data?.rows).toContainEqual({ yr: 2022, ha: 0.34 });
     expect(first.bundle.baseline.ok).toBe(true);
@@ -136,13 +147,20 @@ describe('lib/sources/gfw', () => {
     expect(first.bundle.legal.ok).toBe(true);
     expect(first.bundle.alerts.ok).toBe(true);
 
-    // 1 POST /geostore + 4 SQL queries = 5 calls
+    // 4 SQL queries + 1 rewritten 307 redirect hop = 5 fetch calls
     expect(capturedUrls).toHaveLength(5);
-    expect(capturedUrls[0]).toBe(`${GFW_BASE_URL}/geostore`);
-    expect(capturedUrls[1]).toContain(encodeURIComponent(GFW_QUERIES.q1LossByYear));
-    expect(capturedUrls[2]).toContain(encodeURIComponent(GFW_QUERIES.q2Baseline2000));
-    expect(capturedUrls[3]).toContain(encodeURIComponent(GFW_QUERIES.q3LegalOverlap));
-    expect(capturedUrls[4]).toContain(encodeURIComponent(GFW_QUERIES.q4AlertsAfterCutoff));
+    expect(capturedUrls[0]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_loss/v1.13/query/json`);
+    expect(capturedUrls[1]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_density_2000/v1.6/query/json`);
+    expect(capturedUrls[2]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_loss/v1.13/query/json`);
+    expect(capturedUrls[3]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/latest/query/json`);
+    expect(capturedUrls[4]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/v20261213/query/json`);
+
+    expect(capturedBodies[0]?.sql).toBe(GFW_QUERIES.q1LossByYear);
+    expect(capturedBodies[1]?.sql).toBe(GFW_QUERIES.q2Baseline2000);
+    expect(capturedBodies[2]?.sql).toBe(GFW_QUERIES.q3LegalOverlap);
+    expect(capturedBodies[3]?.sql).toBe(GFW_QUERIES.q4AlertsAfterCutoff);
+    expect(capturedBodies[4]?.sql).toBe(GFW_QUERIES.q4AlertsAfterCutoff);
+    expect(capturedBodies[4]?.geometry).toEqual(samplePlot.geometry);
 
     for (const h of capturedHeaders) {
       const record = h as Record<string, string>;
@@ -165,12 +183,12 @@ describe('lib/sources/gfw', () => {
     expect(getUpstreamCalls()).toBe(1);
   });
 
-  it('retries at most twice on 429 and 403 and returns ok: false when exhausted', async () => {
+  it('retries at most twice on 429 and 403 and marks failed sources ok: false when exhausted', async () => {
     process.env.GFW_API_KEY = 'test-gfw-key';
 
-    let geoCalls429 = 0;
+    let calls429 = 0;
     const fetch429 = vi.fn(async () => {
-      geoCalls429 += 1;
+      calls429 += 1;
       return new Response('rate limited', { status: 429 });
     }) as unknown as typeof fetch;
 
@@ -182,14 +200,14 @@ describe('lib/sources/gfw', () => {
       date: '2026-12-13',
     });
 
-    // 1 initial attempt + 2 retries = 3 calls
-    expect(geoCalls429).toBe(3);
+    // 4 queries * (1 initial attempt + 2 retries) = 12 calls
+    expect(calls429).toBe(12);
     expect(res429.bundle.loss.ok).toBe(false);
     expect(res429.bundle.loss.errorKind).toBe('rate_limit');
 
-    let geoCalls403 = 0;
+    let calls403 = 0;
     const fetch403 = vi.fn(async () => {
-      geoCalls403 += 1;
+      calls403 += 1;
       return new Response('forbidden', { status: 403 });
     }) as unknown as typeof fetch;
 
@@ -201,8 +219,7 @@ describe('lib/sources/gfw', () => {
       date: '2026-12-13',
     });
 
-    // 1 initial attempt + 2 retries = 3 calls
-    expect(geoCalls403).toBe(3);
+    expect(calls403).toBe(12);
     expect(res403.bundle.loss.ok).toBe(false);
     expect(res403.bundle.loss.errorKind).toBe('error');
   });
