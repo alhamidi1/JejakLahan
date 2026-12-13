@@ -44,7 +44,7 @@ function makeSuccessFetch(
     capturedBodies.push(body);
     const sql = String(body.sql ?? '');
 
-    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY 1 ORDER BY 1')) {
+    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY umd_tree_cover_loss__year')) {
       return new Response(
         JSON.stringify({
           data: [
@@ -61,7 +61,7 @@ function makeSuccessFetch(
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY 1, 2')) {
+    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY idn_forest_area__class')) {
       return new Response(
         JSON.stringify({ data: [{ state_forest: null, iucn_cat: null, ha: 6.1 }] }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }

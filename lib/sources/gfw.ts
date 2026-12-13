@@ -57,13 +57,13 @@ export const GFW_DATASETS = {
 
 export const GFW_QUERIES = {
   q1LossByYear:
-    'SELECT umd_tree_cover_loss__year AS yr, SUM(area__ha) AS ha FROM data WHERE umd_tree_cover_loss__year >= 2001 GROUP BY 1 ORDER BY 1',
+    'SELECT umd_tree_cover_loss__year AS yr, SUM(area__ha) AS ha FROM data WHERE umd_tree_cover_loss__year >= 2001 GROUP BY umd_tree_cover_loss__year',
   q2Baseline2000:
     'SELECT SUM(area__ha) AS ha FROM data WHERE umd_tree_cover_density_2000__threshold >= 10',
   q3LegalOverlap:
-    'SELECT idn_forest_area__class AS state_forest, wdpa_protected_areas__iucn_cat AS iucn_cat, SUM(area__ha) AS ha FROM data GROUP BY 1, 2',
+    'SELECT idn_forest_area__class AS state_forest, wdpa_protected_areas__iucn_cat AS iucn_cat, SUM(area__ha) AS ha FROM data GROUP BY idn_forest_area__class, wdpa_protected_areas__iucn_cat',
   q4AlertsAfterCutoff:
-    "SELECT gfw_integrated_alerts__date AS d, gfw_integrated_alerts__confidence AS c, SUM(area__ha) AS ha FROM data WHERE gfw_integrated_alerts__date >= '2021-01-01' GROUP BY 1, 2 ORDER BY 1",
+    "SELECT gfw_integrated_alerts__date AS d, gfw_integrated_alerts__confidence AS c, SUM(area__ha) AS ha FROM data WHERE gfw_integrated_alerts__date >= '2021-01-01' GROUP BY gfw_integrated_alerts__date, gfw_integrated_alerts__confidence",
 } as const;
 
 export interface GfwQueryOptions {
@@ -505,18 +505,18 @@ export async function fetchGfwSourceBundle(
 
     // Q1: loss by year (>= 2001)
     let lossResult: SourceResult<LossData>;
-    let q1Rows: Array<{ yr: unknown; ha: unknown }> | null = null;
+    let q1Rows: LossRow[] | null = null;
     try {
-      const rows = await executeBoundedQuery<{ yr: unknown; ha: unknown }>(
+      const rows = await executeBoundedQuery<Record<string, unknown>>(
         GFW_DATASETS.loss.dataset,
         GFW_DATASETS.loss.version,
         GFW_QUERIES.q1LossByYear
       );
-      q1Rows = rows;
       const lossRows: LossRow[] = rows.map((r) => ({
-        yr: Number(r.yr),
-        ha: Number(r.ha ?? 0),
+        yr: Number(r.yr ?? r.umd_tree_cover_loss__year ?? 0),
+        ha: Number(r.ha ?? r.area__ha ?? 0),
       }));
+      q1Rows = lossRows;
       lossResult = {
         ok: true,
         data: { rows: lossRows },
@@ -539,7 +539,7 @@ export async function fetchGfwSourceBundle(
     // Q2: 2020 baseline (tree cover density 2000 >= 10% + loss 2001..2020 from Q1)
     let baselineResult: SourceResult<BaselineData>;
     try {
-      const q2Rows = await executeBoundedQuery<{ ha: unknown }>(
+      const q2Rows = await executeBoundedQuery<Record<string, unknown>>(
         GFW_DATASETS.baseline.dataset,
         GFW_DATASETS.baseline.version,
         GFW_QUERIES.q2Baseline2000
@@ -553,13 +553,13 @@ export async function fetchGfwSourceBundle(
           lossResult.error ?? 'Missing 2001-2020 loss data for baseline'
         );
       } else {
-        const treeCover2000Ha = q2Rows.reduce((acc, r) => acc + Number(r.ha ?? 0), 0);
+        const treeCover2000Ha = q2Rows.reduce(
+          (acc, r) => acc + Number(r.ha ?? r.area__ha ?? 0),
+          0
+        );
         const loss2001To2020Ha = q1Rows
-          .filter((r) => {
-            const yr = Number(r.yr);
-            return yr >= 2001 && yr <= 2020;
-          })
-          .reduce((acc, r) => acc + Number(r.ha ?? 0), 0);
+          .filter((r) => r.yr >= 2001 && r.yr <= 2020)
+          .reduce((acc, r) => acc + r.ha, 0);
 
         baselineResult = {
           ok: true,
@@ -584,11 +584,7 @@ export async function fetchGfwSourceBundle(
     // Q3: legal status overlap (state forest + WDPA)
     let legalResult: SourceResult<LegalData>;
     try {
-      const q3Rows = await executeBoundedQuery<{
-        state_forest?: unknown;
-        iucn_cat?: unknown;
-        ha: unknown;
-      }>(
+      const q3Rows = await executeBoundedQuery<Record<string, unknown>>(
         GFW_DATASETS.legal.dataset,
         GFW_DATASETS.legal.version,
         GFW_QUERIES.q3LegalOverlap
@@ -603,17 +599,17 @@ export async function fetchGfwSourceBundle(
           'Legal overlap query returned no rows'
         );
       } else {
-        const legalRows: LegalRow[] = q3Rows.map((r) => ({
-          state_forest:
-            typeof r.state_forest === 'string' && r.state_forest.trim().length > 0
-              ? r.state_forest
-              : null,
-          iucn_cat:
-            typeof r.iucn_cat === 'string' && r.iucn_cat.trim().length > 0
-              ? r.iucn_cat
-              : null,
-          ha: Number(r.ha ?? 0),
-        }));
+        const legalRows: LegalRow[] = q3Rows.map((r) => {
+          const sfRaw = r.state_forest ?? r.idn_forest_area__class;
+          const iucnRaw = r.iucn_cat ?? r.wdpa_protected_areas__iucn_cat;
+          return {
+            state_forest:
+              typeof sfRaw === 'string' && sfRaw.trim().length > 0 ? sfRaw : null,
+            iucn_cat:
+              typeof iucnRaw === 'string' && iucnRaw.trim().length > 0 ? iucnRaw : null,
+            ha: Number(r.ha ?? r.area__ha ?? 0),
+          };
+        });
         legalResult = {
           ok: true,
           data: { rows: legalRows },
@@ -637,19 +633,15 @@ export async function fetchGfwSourceBundle(
     // Q4: integrated alerts after cutoff (>= 2021-01-01)
     let alertsResult: SourceResult<AlertsData>;
     try {
-      const q4Rows = await executeBoundedQuery<{
-        d: unknown;
-        c: unknown;
-        ha: unknown;
-      }>(
+      const q4Rows = await executeBoundedQuery<Record<string, unknown>>(
         GFW_DATASETS.alerts.dataset,
         GFW_DATASETS.alerts.version,
         GFW_QUERIES.q4AlertsAfterCutoff
       );
       const alertRows: AlertRow[] = q4Rows.map((r) => ({
-        d: String(r.d ?? ''),
-        c: String(r.c ?? ''),
-        ha: Number(r.ha ?? 0),
+        d: String(r.d ?? r.gfw_integrated_alerts__date ?? ''),
+        c: String(r.c ?? r.gfw_integrated_alerts__confidence ?? ''),
+        ha: Number(r.ha ?? r.area__ha ?? 0),
       }));
       alertsResult = {
         ok: true,
