@@ -294,6 +294,17 @@ export function MapWorkspace({
     setScreenMetaByPlotId((prev) => ({ ...prev, [plotId]: meta }));
   }
 
+  function handleRestoreCached(plotId: string) {
+    const cachedScreen = initialScreens[plotId];
+    if (!cachedScreen) return;
+    setScreensByPlotId((prev) => ({ ...prev, [plotId]: cachedScreen }));
+    setScreenMetaByPlotId((prev) => {
+      const next = { ...prev };
+      delete next[plotId];
+      return next;
+    });
+  }
+
   function handlePlotScreened(newPlot: Plot, newScreen: ScreenResult, meta: ScreenMeta) {
     setPlots((prev) => [...prev, newPlot]);
     setScreensByPlotId((prev) => ({ ...prev, [newPlot.id]: newScreen }));
@@ -401,6 +412,9 @@ export function MapWorkspace({
             screen={selectedScreen}
             screenMeta={selectedPlot ? screenMetaByPlotId[selectedPlot.id] : undefined}
             onScreenUpdated={handleScreenUpdated}
+            onRestoreCached={
+              selectedPlot && initialScreens[selectedPlot.id] ? handleRestoreCached : undefined
+            }
           />
         )}
       </aside>

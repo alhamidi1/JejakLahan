@@ -28,6 +28,7 @@ export interface EvidencePanelProps {
   screen: ScreenResult | null;
   screenMeta?: ScreenMeta;
   onScreenUpdated: (plotId: string, updated: ScreenResult, meta: ScreenMeta) => void;
+  onRestoreCached?: (plotId: string) => void;
 }
 
 interface PhotoCheckDisplay {
@@ -90,6 +91,7 @@ export function EvidencePanel({
   screen,
   screenMeta,
   onScreenUpdated,
+  onRestoreCached,
 }: EvidencePanelProps) {
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -553,6 +555,18 @@ export function EvidencePanel({
           >
             {liveLoading ? 'Screening live…' : 'Screen live'}
           </button>
+          {effectiveMode === 'live' && onRestoreCached && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => {
+                setLiveError(null);
+                onRestoreCached(plot.id);
+              }}
+            >
+              Restore cached
+            </button>
+          )}
           {(screenMeta?.notice || hasUnavailableHit) && (
             <span className={styles.noticePill}>
               {screenMeta?.notice || 'source unavailable'}

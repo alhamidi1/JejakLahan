@@ -153,6 +153,8 @@ export function MapView({
       const maplibre = await import('maplibre-gl');
       if (cancelled || !container) return;
 
+      maplibre.setWorkerUrl('/maplibre-gl-worker.js');
+
       const startPlot = initialSelectedRef.current
         ? initialPlotsRef.current.find((p) => p.id === initialSelectedRef.current)
         : undefined;
@@ -170,6 +172,7 @@ export function MapView({
               type: 'raster',
               tiles: [ESRI_TILE_URL],
               tileSize: 256,
+              maxzoom: 18,
               attribution: ESRI_ATTRIBUTION,
             },
           },
