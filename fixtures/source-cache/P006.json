@@ -1,0 +1,50 @@
+{
+  "plotId": "P006",
+  "recordedAt": "2026-12-13",
+  "mock": true,
+  "bundle": {
+    "loss": {
+      "ok": true,
+      "dataset": "umd_tree_cover_loss",
+      "source": "umd_tree_cover_loss",
+      "version": "v1.13",
+      "checkedAt": "2026-12-13",
+      "data": {
+        "rows": []
+      }
+    },
+    "baseline": {
+      "ok": true,
+      "dataset": "umd_tree_cover_density_2000",
+      "source": "umd_tree_cover_density_2000",
+      "version": "v1.6",
+      "checkedAt": "2026-12-13",
+      "data": {
+        "treeCover2000Ha": 0.35,
+        "loss2001To2020Ha": 0.05
+      }
+    },
+    "legal": {
+      "ok": true,
+      "dataset": "wdpa_protected_areas / idn_forest_area",
+      "source": "wdpa_protected_areas / idn_forest_area",
+      "version": "v1.13",
+      "checkedAt": "2026-12-13",
+      "data": {
+        "rows": [
+          { "state_forest": null, "iucn_cat": null, "ha": 4.3104 }
+        ]
+      }
+    },
+    "alerts": {
+      "ok": true,
+      "dataset": "gfw_integrated_alerts",
+      "source": "gfw_integrated_alerts",
+      "version": "latest",
+      "checkedAt": "2026-12-13",
+      "data": {
+        "rows": []
+      }
+    }
+  }
+}

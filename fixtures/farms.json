@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F001",
+    "name": "Sumber Jaya (mock)",
+    "producerName": "Koperasi Sumber Jaya (mock)",
+    "region": "Lampung Barat, Sumatra",
+    "country": "ID",
+    "mock": true
+  },
+  {
+    "id": "F002",
+    "name": "Way Tenong (mock)",
+    "producerName": "Koperasi Way Tenong (mock)",
+    "region": "Lampung Barat, Sumatra",
+    "country": "ID",
+    "mock": true
+  },
+  {
+    "id": "F003",
+    "name": "Sukau (mock)",
+    "producerName": "Koperasi Sukau (mock)",
+    "region": "Lampung Barat, Sumatra",
+    "country": "ID",
+    "mock": true
+  }
+]

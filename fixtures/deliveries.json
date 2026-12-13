@@ -1,0 +1,50 @@
+[
+  {
+    "id": "DEL-001",
+    "plotId": "P001",
+    "lotId": "LOT-DEMO-A",
+    "kg": 1800,
+    "deliveredAt": "2026-12-10T08:00:00.000Z",
+    "mock": true
+  },
+  {
+    "id": "DEL-002",
+    "plotId": "P004",
+    "lotId": "LOT-DEMO-A",
+    "kg": 950,
+    "deliveredAt": "2026-12-11T08:00:00.000Z",
+    "mock": true
+  },
+  {
+    "id": "DEL-003",
+    "plotId": "P005",
+    "lotId": "LOT-DEMO-A",
+    "kg": 2007,
+    "deliveredAt": "2026-12-11T10:00:00.000Z",
+    "mock": true
+  },
+  {
+    "id": "DEL-004",
+    "plotId": "P005",
+    "lotId": "LOT-DEMO-A",
+    "kg": 1600,
+    "deliveredAt": "2026-12-12T09:00:00.000Z",
+    "mock": true
+  },
+  {
+    "id": "DEL-005",
+    "plotId": "P006",
+    "lotId": "LOT-DEMO-A",
+    "kg": 1400,
+    "deliveredAt": "2026-12-12T11:00:00.000Z",
+    "mock": true
+  },
+  {
+    "id": "DEL-006",
+    "plotId": "P007",
+    "lotId": "LOT-DEMO-B",
+    "kg": 1100,
+    "deliveredAt": "2026-12-12T14:00:00.000Z",
+    "mock": true
+  }
+]

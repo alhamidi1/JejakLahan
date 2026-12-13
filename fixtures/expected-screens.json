@@ -1,0 +1,112 @@
+{
+  "P001": {
+    "plotId": "P001",
+    "status": "green",
+    "hits": [],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P002": {
+    "plotId": "P002",
+    "status": "yellow",
+    "hits": [
+      {
+        "rule": "R3",
+        "status": "yellow",
+        "reason": "inside state forest area (class HL); the right to farm must be documented",
+        "source": "wdpa_protected_areas / idn_forest_area",
+        "version": "v1.13",
+        "checkedAt": "2026-12-13",
+        "hectares": 5.2025
+      },
+      {
+        "rule": "R4",
+        "status": "yellow",
+        "reason": "recent disturbance alert, unconfirmed",
+        "source": "gfw_integrated_alerts",
+        "version": "latest",
+        "checkedAt": "2026-12-13",
+        "window": "2021-01-01 to latest",
+        "hectares": 0.12
+      }
+    ],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P003": {
+    "plotId": "P003",
+    "status": "red",
+    "hits": [
+      {
+        "rule": "R1",
+        "status": "red",
+        "reason": "post-2020 tree cover loss detected (0.34 ha in 2022)",
+        "source": "umd_tree_cover_loss",
+        "version": "v1.13",
+        "checkedAt": "2026-12-13",
+        "window": "2021-latest",
+        "hectares": 0.34,
+        "years": [2022]
+      }
+    ],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P004": {
+    "plotId": "P004",
+    "status": "green",
+    "hits": [],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P005": {
+    "plotId": "P005",
+    "status": "green",
+    "hits": [],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P006": {
+    "plotId": "P006",
+    "status": "green",
+    "hits": [
+      {
+        "rule": "R2",
+        "status": "green",
+        "reason": "no 2020 forest inside the plot, so deforestation after the cutoff is not possible",
+        "source": "umd_tree_cover_density_2000",
+        "version": "v1.6",
+        "checkedAt": "2026-12-13",
+        "window": "2000-2020"
+      }
+    ],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P007": {
+    "plotId": "P007",
+    "status": "green",
+    "hits": [],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  },
+  "P008": {
+    "plotId": "P008",
+    "status": "red",
+    "hits": [
+      {
+        "rule": "R1",
+        "status": "red",
+        "reason": "post-2020 tree cover loss detected (0.52 ha in 2023)",
+        "source": "umd_tree_cover_loss",
+        "version": "v1.13",
+        "checkedAt": "2026-12-13",
+        "window": "2021-latest",
+        "hectares": 0.52,
+        "years": [2023]
+      }
+    ],
+    "checkedAt": "2026-12-13",
+    "mock": true
+  }
+}

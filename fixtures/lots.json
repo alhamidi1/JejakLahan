@@ -1,0 +1,16 @@
+[
+  {
+    "id": "LOT-DEMO-A",
+    "name": "Lampung Barat Export Lot A (mock)",
+    "buyerLabel": "Pending cooperative confirmation (demo data)",
+    "plotIds": ["P001", "P004", "P005", "P006"],
+    "mock": true
+  },
+  {
+    "id": "LOT-DEMO-B",
+    "name": "Lampung Barat Export Lot B (mock)",
+    "buyerLabel": "Pending cooperative confirmation (demo data)",
+    "plotIds": ["P003", "P007"],
+    "mock": true
+  }
+]

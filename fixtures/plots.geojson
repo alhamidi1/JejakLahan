@@ -1,0 +1,286 @@
+{
+  "type": "FeatureCollection",
+  "mock": true,
+  "features": [
+    {
+      "type": "Feature",
+      "id": "P001",
+      "mock": true,
+      "properties": {
+        "id": "P001",
+        "name": "Sumber Jaya Plot 1 (mock)",
+        "farmId": "F001",
+        "farmName": "Sumber Jaya (mock)",
+        "areaHa": 4.7962,
+        "hasFarmRecord": true,
+        "yieldCapKg": 4317,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Non-natural tree crops",
+          "natural": false,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.112, -5.025],
+            [104.1142, -5.025],
+            [104.1142, -5.02323],
+            [104.112, -5.02323],
+            [104.112, -5.025]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P002",
+      "mock": true,
+      "properties": {
+        "id": "P002",
+        "name": "Sumber Jaya Plot 2 (mock)",
+        "farmId": "F001",
+        "farmName": "Sumber Jaya (mock)",
+        "areaHa": 5.2025,
+        "hasFarmRecord": true,
+        "yieldCapKg": 4682,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Natural forest",
+          "natural": true,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.135, -5.042],
+            [104.1372, -5.042],
+            [104.1372, -5.04008],
+            [104.135, -5.04008],
+            [104.135, -5.042]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P003",
+      "mock": true,
+      "properties": {
+        "id": "P003",
+        "name": "Way Tenong Plot 3 (mock)",
+        "farmId": "F002",
+        "farmName": "Way Tenong (mock)",
+        "areaHa": 6.0891,
+        "hasFarmRecord": true,
+        "yieldCapKg": 5480,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Natural forest",
+          "natural": true,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.185, -5.061],
+            [104.1874, -5.061],
+            [104.1874, -5.05894],
+            [104.185, -5.05894],
+            [104.185, -5.061]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P004",
+      "mock": true,
+      "properties": {
+        "id": "P004",
+        "name": "Way Tenong Plot 4 (mock)",
+        "farmId": "F002",
+        "farmName": "Way Tenong (mock)",
+        "areaHa": 2.4016,
+        "hasFarmRecord": true,
+        "yieldCapKg": 2161,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Non-natural tree crops",
+          "natural": false,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.205, -5.075],
+            [104.2065, -5.075],
+            [104.2065, -5.0737],
+            [104.205, -5.0737],
+            [104.205, -5.075]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P005",
+      "mock": true,
+      "properties": {
+        "id": "P005",
+        "name": "Way Tenong Plot 5 (mock)",
+        "farmId": "F002",
+        "farmName": "Way Tenong (mock)",
+        "areaHa": 4.5075,
+        "hasFarmRecord": true,
+        "yieldCapKg": 4057,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Non-natural tree crops",
+          "natural": false,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.225, -5.088],
+            [104.227, -5.088],
+            [104.227, -5.08617],
+            [104.225, -5.08617],
+            [104.225, -5.088]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P006",
+      "mock": true,
+      "properties": {
+        "id": "P006",
+        "name": "Sukau Plot 6 (mock)",
+        "farmId": "F003",
+        "farmName": "Sukau (mock)",
+        "areaHa": 4.3104,
+        "hasFarmRecord": true,
+        "yieldCapKg": 3879,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Non-natural tree crops",
+          "natural": false,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.285, -5.105],
+            [104.287, -5.105],
+            [104.287, -5.10325],
+            [104.285, -5.10325],
+            [104.285, -5.105]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P007",
+      "mock": true,
+      "properties": {
+        "id": "P007",
+        "name": "Sukau Plot 7 (mock)",
+        "farmId": "F003",
+        "farmName": "Sukau (mock)",
+        "areaHa": 3.0985,
+        "hasFarmRecord": true,
+        "yieldCapKg": 2789,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Non-natural tree crops",
+          "natural": false,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.305, -5.118],
+            [104.3067, -5.118],
+            [104.3067, -5.11652],
+            [104.305, -5.11652],
+            [104.305, -5.118]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "P008",
+      "mock": true,
+      "properties": {
+        "id": "P008",
+        "name": "Sukau Plot 8 (mock)",
+        "farmId": "F003",
+        "farmName": "Sukau (mock)",
+        "areaHa": 5.4998,
+        "hasFarmRecord": true,
+        "yieldCapKg": 4950,
+        "mock": true,
+        "sbtnCited": {
+          "classification": "Natural forest",
+          "natural": true,
+          "source": "WRI SBTN Natural Lands Map",
+          "version": "v1.1 (2020 baseline)",
+          "checkedAt": "2026-12-13",
+          "note": "Pre-computed cited layer only; not used as a rule input."
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [104.325, -5.132],
+            [104.3272, -5.132],
+            [104.3272, -5.12997],
+            [104.325, -5.12997],
+            [104.325, -5.132]
+          ]
+        ]
+      }
+    }
+  ]
+}
