@@ -2,7 +2,7 @@
 
 ## 1. Summary & Judge Path Readiness
 
-JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-spec-v2-2191ecf0.pdf`) through **Step 0** and **T01–T21** (plus **T22** documentation in `README.md`), with **T10** live API probing and **T22–T24** production deployment, physical device matrix, and timed rehearsals logged as **blocked** pending external keys, hardware, and permission to deploy.
+JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-spec-v2-2191ecf0.pdf`) through **Step 0** and **T01–T21** and deployed to Vercel Production (`https://jejaklahan.vercel.app`, region `sin1`, `DEMO_MODE=cached`, `ssoProtection` disabled for public QR access). **T10** live GFW probing, **T22** live-key `.ok: true` / `demo-2026-12-16` tagging, and **T23–T24** physical device matrix & timed rehearsals remain **blocked** pending live API keys, physical hardware, and booth rehearsal.
 
 - **Judge Path Routes (all compiled and dynamically rendered in `npm run build`):**
   - `/passport/LOT-DEMO-A` — Public lot passport (`READY`), SHA-256 fingerprint, scannable QR SVG, lot-level evidence only, buyer links to `/map?plot=...` behind Indonesia PDP notice (no raw polygon coordinates on the public page).
@@ -53,8 +53,8 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 | **T19** | `done` | `387aed5` | `npx vitest run app/api/photo` → **exit 0** (`4 passed`: valid class attaches to R4, out-of-list class → `photo check unavailable`, numeric `confidence` stripped). |
 | **T20** | `done` | `86752a1` | `npx vitest run lib/fingerprint.test.ts` → **exit 0** (`4 passed`: SHA-256 change sets `record changed`, unknown lot → `lot not found`, zero raw coordinates in passport payload, QR SVG generated). Live phone QR scan over HTTPS deferred to T23. |
 | **T21** | `done` | `3e5096c` | `npm run verify` (**exit 0**: 15 test files / 86 tests, all 7 checks pass), `npx vitest run scripts/guard.test.mjs` (**exit 0**, `6 passed`), `npm run build` (**exit 0**). |
-| **T22** | `blocked` | `09bf8d7` | `README.md` written (env vars, `vercel --prod --regions sin1`, `DEMO_MODE`, rollback tag instructions). Deployment & `git tag demo-2026-12-16` **blocked** by no-deploy constraint and unprovisioned Vercel secrets (logged in `docs/build/07-unknowns.md`). |
-| **T23** | `blocked` | `4887966` | Device matrix and 10-step airplane-mode checklist structured in `docs/build/08-verify.md` as **blocked** awaiting T22 HTTPS deployment and physical Android/iPhone devices (Open Input 7). |
+| **T22** | `partial-blocked` | `09bf8d7`, `16ac71d` | Deployed production over HTTPS to `https://jejaklahan.vercel.app` (`dpl_D41ChtCYeXDkZj98Ex37ii6hXrtj`, region `sin1`, `DEMO_MODE=cached`, `NEXT_PUBLIC_APP_URL=https://jejaklahan.vercel.app`, `ssoProtection` disabled). Verified HTTP `200` on `/`, `/map`, `/lots`, `/assist`, `/how`, `/passport/LOT-DEMO-A`, `/api/export?lotId=LOT-DEMO-A`, `POST /api/assist`, and `/api/diag`. Live `.ok: true` check & `git tag demo-2026-12-16` remain **blocked** pending the 4 server secrets (`GFW_API_KEY`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) in Vercel. |
+| **T23** | `blocked` | `4887966` | Device matrix and 10-step airplane-mode checklist structured in `docs/build/08-verify.md` as **blocked** awaiting physical Android/iPhone devices (Open Input 7) to test `https://jejaklahan.vercel.app`. |
 | **T24** | `blocked` | `cbd6018` | Two timed rehearsals (< 5 min) template recorded in `docs/build/08-verify.md` as **blocked** awaiting T23 device rehearsal and booth slide QR. |
 
 ---
@@ -73,8 +73,8 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 
 ### Task Blockers Logged in `docs/build/07-unknowns.md`
 9. **T10 — Live Global Nature Watch probe (`[OWNER: team lead]`):** `node scripts/probe-gfw.mjs --plot P003` cannot run live queries because `GFW_API_KEY` is unset; cached fixtures are used until provisioned.
-10. **T22 — Vercel production deployment & tagging (`[OWNER: team lead]`):** Blocked by the no-deploy directive and unprovisioned Vercel environment variables (`GFW_API_KEY`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NEXT_PUBLIC_APP_URL`, `DEMO_MODE`).
-11. **T23 — Physical device matrix & airplane-mode rehearsal (`[OWNER: team lead]`):** Blocked awaiting T22 HTTPS deployment and physical Android/iPhone hardware (Open Input 7).
+10. **T22 — Vercel live-key verification & tagging (`[OWNER: team lead]`):** Production is deployed at `https://jejaklahan.vercel.app` in `cached` mode; `curl -s https://jejaklahan.vercel.app/api/diag | jq -e '.ok'` returning `true` and creating `git tag demo-2026-12-16` remain blocked until `GFW_API_KEY`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` are set in Vercel and `DEMO_MODE` is switched to `live`.
+11. **T23 — Physical device matrix & airplane-mode rehearsal (`[OWNER: team lead]`):** Blocked awaiting physical Android/iPhone hardware (Open Input 7) against `https://jejaklahan.vercel.app`.
 12. **T24 — Two timed rehearsals under five minutes (`[OWNER: team lead]`):** Blocked awaiting T23 device rehearsal and booth slide QR code.
 
 ---

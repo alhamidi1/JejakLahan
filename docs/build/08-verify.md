@@ -40,9 +40,21 @@ production URL on HTTPS opening from a QR on a phone that has never visited it; 
 | Airplane mode, app restart, full judge path | | | | |
 | Two full rehearsals under 5 min (one on phone) | | | | |
 
+## Live Deployment Verification (T22 — Cached Mode)
+
+- **Production URL:** `https://jejaklahan.vercel.app` (alias to `jejaklahan-96q95kkfd-24523229-8219s-projects.vercel.app`)
+- **Deployment ID:** `dpl_D41ChtCYeXDkZj98Ex37ii6hXrtj` (`READY`, region `sin1`, `ssoProtection` disabled)
+- **Date:** 2026-12-13 (`curl` checks from host)
+- **Observed HTTP checks:**
+  - `GET /`, `/map`, `/lots`, `/assist`, `/how`, `/passport/LOT-DEMO-A` → HTTP `200`
+  - `GET /passport/LOT-DEMO-A` → includes `LOT-DEMO-A`, `READY`, `SHA-256`, and `https://jejaklahan.vercel.app/passport/LOT-DEMO-A`
+  - `GET /api/export?lotId=LOT-DEMO-A` → HTTP `200` (`application/geo+json`, `x-vercel-id: sin1::...`)
+  - `POST /api/assist` (`Why is plot P003 blocked as red?`) → HTTP `200` (`verified: true`, `mode: "cached"`)
+  - `GET /api/diag` → HTTP `200` (`ok: false`, `mode: "cached"`, `missing: ["GFW_API_KEY", "GEMINI_API_KEY"]`; live `.ok: true` & `demo-2026-12-16` tag await provisioning the 4 server secrets in Vercel)
+
 ## Device matrix (T23)
 
-Status: `BLOCKED (awaiting T22 HTTPS deployment & physical demo phones from Open Input 7)`
+Status: `BLOCKED (awaiting physical demo phones from Open Input 7 against https://jejaklahan.vercel.app)`
 
 | Role | Device | OS | Browser | Viewport | Geolocation & Draw | Photo Check | Passport & QR | Pass / Fail | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
