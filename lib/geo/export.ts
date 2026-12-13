@@ -8,6 +8,8 @@ import type {
   GeoJsonPosition,
   Lot,
   Plot,
+  PlotStatus,
+  ScreenResult,
 } from '@/lib/rules/types';
 import { computeCentroid, computePolygonAreaHa, roundCoord } from './area';
 
@@ -19,7 +21,11 @@ export type ExportCheckName =
   | 'NO_SELF_INTERSECTION'
   | 'POINT_AREA_LIMIT';
 
+export type ExportPlotStatus = PlotStatus | 'unscreened';
+
 export interface ExportProperties {
+  plotId: string;
+  status: ExportPlotStatus;
   ProducerName: string;
   ProducerCountry: string;
   ProductionPlace: string;
@@ -218,6 +224,13 @@ export function validateExportGeoJSON(fc: unknown): ExportValidationResult {
     };
 
     const props = feature?.properties ?? {};
+    const hasPlotId =
+      typeof props.plotId === 'string' && props.plotId.trim().length > 0;
+    const hasValidStatus =
+      props.status === 'green' ||
+      props.status === 'yellow' ||
+      props.status === 'red' ||
+      props.status === 'unscreened';
     const hasProducerName =
       typeof props.ProducerName === 'string' && props.ProducerName.trim().length > 0;
     const hasProducerCountry =
@@ -228,11 +241,18 @@ export function validateExportGeoJSON(fc: unknown): ExportValidationResult {
     const hasValidArea =
       typeof areaVal === 'number' && Number.isFinite(areaVal) && areaVal > 0;
 
-    if (!hasProducerName || !hasProducerCountry || !hasProductionPlace || !hasValidArea) {
+    if (
+      !hasPlotId ||
+      !hasValidStatus ||
+      !hasProducerName ||
+      !hasProducerCountry ||
+      !hasProductionPlace ||
+      !hasValidArea
+    ) {
       errors.push({
         featureIndex,
         check: 'REQUIRED_PROPERTIES',
-        message: `Feature ${featureIndex}: missing or invalid required properties (ProducerName, ProducerCountry, ProductionPlace, positive Area)`,
+        message: `Feature ${featureIndex}: missing or invalid required properties (plotId, status, ProducerName, ProducerCountry, ProductionPlace, positive Area)`,
       });
     }
 
@@ -353,7 +373,8 @@ function computeGeometryAreaHa(geometry: GeoJsonGeometry, fallbackAreaHa: number
 export function buildLotExport(
   lot: Lot,
   plots: Plot[],
-  farms: FarmRecord[] = []
+  farms: FarmRecord[] = [],
+  screensByPlotId: Record<string, ScreenResult> = {}
 ): ExportFeatureCollection {
   const plotMap = new Map(plots.map((p) => [p.id, p]));
   const farmMap = new Map(farms.map((f) => [f.id, f]));
@@ -365,6 +386,8 @@ export function buildLotExport(
     }
 
     const farm = farmMap.get(plot.farmId);
+    const screen = screensByPlotId[plot.id];
+    const plotStatus: ExportPlotStatus = screen?.status ?? 'unscreened';
     const areaHa = Number(computeGeometryAreaHa(plot.geometry, plot.areaHa).toFixed(4));
 
     let geometry: GeoJsonPoint | GeoJsonPolygon | GeoJsonMultiPolygon;
@@ -407,6 +430,8 @@ export function buildLotExport(
     return {
       type: 'Feature',
       properties: {
+        plotId: plot.id,
+        status: plotStatus,
         ProducerName: farm?.name ?? plot.farmName,
         ProducerCountry: 'ID',
         ProductionPlace: `${plot.id} - ${plot.name}`,

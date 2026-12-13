@@ -90,3 +90,13 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 7. **Zero unpinned dependencies:** Equal-area calculation (`lib/geo/area.ts`, WGS84 authalic spherical excess `R = 6371007.181` m), EU export geometry validation (`lib/geo/export.ts`), and QR SVG generation (`lib/qr.ts`, pure-TS Reed-Solomon GF(256) byte-mode Versions 1–6) are implemented in TypeScript without adding packages beyond the pinned `package.json`.
 8. **Lockfile peer resolution:** Because user npm configuration had `legacy-peer-deps = true`, `package-lock.json` was generated with `vite` (required non-optional peer dependency of `vitest@5.1.2`) resolved without modifying `package.json`.
 9. **Next.js 16 TypeScript config:** `tsconfig.json` uses `"jsx": "react-jsx"` (required by `next build` in Next.js 16.5.1) and `.gitignore` ignores generated `next-env.d.ts` so `npm run build` leaves `git status` clean.
+
+---
+
+## 5. Live Review Fixes (Post-T24)
+
+### `FIX-1` — Blocked lots must never export
+- **`app/api/export/route.ts`:** Evaluates the requested lot with `evaluateLot(lot, loadExpectedScreens())` before generating GeoJSON. Any lot containing a non-green or unscreened plot returns HTTP `409` with `{ ok: false, lotId, status: "BLOCKED", blockingPlotIds, blockingPlots, error }` naming the blocking plot IDs.
+- **`lib/geo/export.ts`:** Extended `ExportProperties` and `validateExportGeoJSON()` to require `plotId` and `status` (`green | yellow | red | unscreened`) on every exported feature; `buildLotExport()` populates both from the screening map so an export can never be read as clean without provenance.
+- **`app/lots/page.tsx` & `app/lots/lots.module.css`:** Disables the Export button when a lot is blocked, displays the inline blocking reason (e.g. `P003`), and replaces any export toast with the blocking error message on `409`.
+- **Verification (`npm run verify`):** `app/api/export/export.test.ts` and `scripts/check-export.mjs` assert HTTP `409` for `LOT-DEMO-B` naming `P003`, HTTP `200` with 4 validated features (carrying `plotId` + `status: "green"`) for `LOT-DEMO-A`, and rejection of polygons with holes (`NO_HOLES`).

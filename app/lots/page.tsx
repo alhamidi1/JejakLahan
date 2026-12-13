@@ -103,6 +103,21 @@ export default function LotsPage() {
   }
 
   async function handleExportEuFile(lotId: string) {
+    const targetEval = evaluatedLots.find((item) => item.lot.id === lotId);
+    if (targetEval && targetEval.status !== 'READY') {
+      const blockingSummary = targetEval.blockingPlots
+        .map((bp) => `${bp.plotId}: ${bp.reason}`)
+        .join('; ');
+      setExportFeedback({
+        lotId,
+        ok: false,
+        message: `Export refused: blocked by ${targetEval.blockingPlots
+          .map((bp) => bp.plotId)
+          .join(', ')}${blockingSummary ? ` (${blockingSummary})` : ''}`,
+      });
+      return;
+    }
+
     setExportingLotId(lotId);
     setExportFeedback(null);
     try {
@@ -111,15 +126,22 @@ export default function LotsPage() {
         const errBody = (await res.json().catch(() => null)) as {
           error?: string;
           checksFailed?: string[];
+          blockingPlotIds?: string[];
         } | null;
         const failedNames =
           errBody?.checksFailed && errBody.checksFailed.length > 0
             ? ` (failed checks: ${errBody.checksFailed.join(', ')})`
             : '';
+        const blockingNames =
+          errBody?.blockingPlotIds &&
+          errBody.blockingPlotIds.length > 0 &&
+          !(errBody.error ?? '').includes(errBody.blockingPlotIds[0])
+            ? ` (blocking plots: ${errBody.blockingPlotIds.join(', ')})`
+            : '';
         setExportFeedback({
           lotId,
           ok: false,
-          message: `${errBody?.error ?? `Export failed with HTTP ${res.status}`}${failedNames}`,
+          message: `${errBody?.error ?? `Export failed with HTTP ${res.status}`}${blockingNames}${failedNames}`,
         });
         return;
       }
@@ -335,14 +357,33 @@ export default function LotsPage() {
                   </div>
                 ) : null}
 
+                {!isReady && evaluation.blockingPlots.length > 0 ? (
+                  <p className={styles.exportBlockedNote} role="status">
+                    <strong>Export disabled:</strong> blocked by{' '}
+                    {evaluation.blockingPlots.map((bp) => bp.plotId).join(', ')} &mdash;{' '}
+                    {evaluation.blockingPlots[0].reason}
+                  </p>
+                ) : null}
+
                 <div className={styles.actionsRow}>
                   <button
                     type="button"
                     className={styles.primaryBtn}
-                    disabled={exportingLotId === evaluation.lot.id}
+                    disabled={!isReady || exportingLotId === evaluation.lot.id}
+                    title={
+                      !isReady
+                        ? `Export disabled: blocked by ${evaluation.blockingPlots
+                            .map((bp) => bp.plotId)
+                            .join(', ')}`
+                        : `Export ${evaluation.lot.id} EU GeoJSON`
+                    }
                     onClick={() => handleExportEuFile(evaluation.lot.id)}
                   >
-                    {exportingLotId === evaluation.lot.id ? 'Exporting…' : 'Export EU file'}
+                    {exportingLotId === evaluation.lot.id
+                      ? 'Exporting…'
+                      : isReady
+                        ? 'Export EU file'
+                        : 'Export disabled (blocked)'}
                   </button>
                   <Link
                     href={`/passport/${encodeURIComponent(evaluation.lot.id)}`}

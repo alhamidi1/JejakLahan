@@ -55,6 +55,7 @@ function loadTsModule(relPath) {
 
 const { buildLotExport, validateExportGeoJSON } = loadTsModule('lib/geo/export.ts');
 const fixtures = loadTsModule('lib/fixtures.ts');
+const exportRoute = loadTsModule('app/api/export/route.ts');
 
 const holeFixture = {
   type: 'FeatureCollection',
@@ -62,6 +63,8 @@ const holeFixture = {
     {
       type: 'Feature',
       properties: {
+        plotId: 'P001',
+        status: 'green',
         ProducerName: 'Sumber Jaya (mock)',
         ProducerCountry: 'ID',
         ProductionPlace: 'P001 - Hole Fixture',
@@ -105,43 +108,82 @@ if (args.includes('--test-hole')) {
 const lots = fixtures.loadLots();
 const plots = fixtures.loadPlots();
 const farms = fixtures.loadFarms();
+const expectedScreens = fixtures.loadExpectedScreens();
 
-const exportedResults = [];
-for (const lotId of ['LOT-DEMO-A', 'LOT-DEMO-B']) {
-  const lot = lots.find((entry) => entry.id === lotId);
-  assert(lot, `Missing fixture lot: ${lotId}`);
+// 1) Verify /api/export route enforces green-only export:
+//    LOT-DEMO-B must return 409 naming P003; LOT-DEMO-A must return 200 with 4 features.
+const blockedRes = await exportRoute.GET(
+  new Request('http://localhost/api/export?lotId=LOT-DEMO-B')
+);
+assert.equal(
+  blockedRes.status,
+  409,
+  `Expected /api/export?lotId=LOT-DEMO-B to return 409, got ${blockedRes.status}`
+);
+const blockedBody = await blockedRes.json();
+assert(
+  Array.isArray(blockedBody.blockingPlotIds) && blockedBody.blockingPlotIds.includes('P003'),
+  `Expected 409 JSON body to name P003 in blockingPlotIds, got: ${JSON.stringify(blockedBody)}`
+);
+assert(
+  typeof blockedBody.error === 'string' && blockedBody.error.includes('P003'),
+  `Expected 409 error message to name P003, got: ${blockedBody.error}`
+);
 
-  const fc = buildLotExport(lot, plots, farms);
-  const validation = validateExportGeoJSON(fc);
+const readyRes = await exportRoute.GET(
+  new Request('http://localhost/api/export?lotId=LOT-DEMO-A')
+);
+assert.equal(
+  readyRes.status,
+  200,
+  `Expected /api/export?lotId=LOT-DEMO-A to return 200, got ${readyRes.status}`
+);
+const readyFc = await readyRes.json();
+assert.equal(readyFc.features.length, 4, 'LOT-DEMO-A export must contain 4 features');
+for (const feature of readyFc.features) {
+  assert(
+    typeof feature.properties?.plotId === 'string' && feature.properties.plotId.length > 0,
+    'Every exported feature must carry properties.plotId'
+  );
   assert.equal(
-    validation.valid,
-    true,
-    `Export validation failed for ${lotId}: ${validation.checksFailed.join(', ')}`
+    feature.properties?.status,
+    'green',
+    `LOT-DEMO-A feature ${feature.properties?.plotId} must have status green`
   );
-
-  const serialized = JSON.stringify(fc);
-  assert(
-    !/deforestation[\s-]free/i.test(serialized),
-    `Forbidden phrase detected in ${lotId} export`
-  );
-  assert(
-    !/"confidence"\s*:\s*-?\d/i.test(serialized),
-    `Forbidden numeric confidence field detected in ${lotId} export`
-  );
-
-  if (lotId === 'LOT-DEMO-A') {
-    const p004Feature = fc.features.find((f) =>
-      f.properties.ProductionPlace.startsWith('P004')
-    );
-    assert(p004Feature, 'LOT-DEMO-A export missing P004');
-    assert.equal(p004Feature.geometry.type, 'Point', 'P004 (< 4 ha) must export as Point');
-    assert(p004Feature.properties.Area < 4, 'P004 Area must be < 4 ha');
-  }
-
-  exportedResults.push(`${lotId} (${fc.features.length} features ok)`);
 }
+const routeValidation = validateExportGeoJSON(readyFc);
+assert.equal(
+  routeValidation.valid,
+  true,
+  `Route export validation failed for LOT-DEMO-A: ${routeValidation.checksFailed.join(', ')}`
+);
 
-// Verify negative direction: polygon with hole fails with NO_HOLES
+const p004Feature = readyFc.features.find((f) =>
+  f.properties.ProductionPlace.startsWith('P004')
+);
+assert(p004Feature, 'LOT-DEMO-A export missing P004');
+assert.equal(p004Feature.geometry.type, 'Point', 'P004 (< 4 ha) must export as Point');
+assert(p004Feature.properties.Area < 4, 'P004 Area must be < 4 ha');
+
+const readySerialized = JSON.stringify(readyFc);
+assert(
+  !/deforestation[\s-]free/i.test(readySerialized),
+  'Forbidden phrase detected in LOT-DEMO-A export'
+);
+assert(
+  !/"confidence"\s*:\s*-?\d/i.test(readySerialized),
+  'Forbidden numeric confidence field detected in LOT-DEMO-A export'
+);
+
+// 2) Verify buildLotExport includes plotId & non-clean status if invoked directly on LOT-DEMO-B
+const lotB = lots.find((entry) => entry.id === 'LOT-DEMO-B');
+assert(lotB, 'Missing fixture lot: LOT-DEMO-B');
+const lotBFc = buildLotExport(lotB, plots, farms, expectedScreens);
+const p003Feature = lotBFc.features.find((f) => f.properties.plotId === 'P003');
+assert(p003Feature, 'LOT-DEMO-B buildLotExport missing P003');
+assert.equal(p003Feature.properties.status, 'red', 'P003 export feature must retain red status');
+
+// 3) Verify negative direction: polygon with hole fails with NO_HOLES
 const holeValidation = validateExportGeoJSON(holeFixture);
 assert.equal(holeValidation.valid, false, 'Hole fixture must fail validation');
 assert(
@@ -150,5 +192,5 @@ assert(
 );
 
 console.log(
-  `export ok: ${exportedResults.join(', ')}; negative test rejected polygon with hole (NO_HOLES)`
+  'export ok: LOT-DEMO-A (200, 4 features ok with plotId+status), LOT-DEMO-B (409 refused naming P003); negative test rejected polygon with hole (NO_HOLES)'
 );

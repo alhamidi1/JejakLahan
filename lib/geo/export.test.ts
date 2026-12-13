@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Lot, Plot } from '@/lib/rules/types';
+import type { Lot, Plot, ScreenResult } from '@/lib/rules/types';
 import { WGS84_AUTHALIC_RADIUS_M } from './area';
 import { buildLotExport, validateExportGeoJSON } from './export';
 
@@ -51,7 +51,7 @@ const largePlot: Plot = {
 };
 
 describe('lib/geo/export', () => {
-  it('exports plots < 4 ha as Point + Area and >= 4 ha as Polygon rounded to <= 6 decimals', () => {
+  it('exports plots < 4 ha as Point + Area and >= 4 ha as Polygon rounded to <= 6 decimals with plotId & status', () => {
     const lot: Lot = {
       id: 'LOT-TEST-1',
       name: 'Test Lot',
@@ -60,12 +60,19 @@ describe('lib/geo/export', () => {
       mock: true,
     };
 
-    const fc = buildLotExport(lot, [smallPlot, largePlot], farms);
+    const screensByPlotId: Record<string, ScreenResult> = {
+      P004: { plotId: 'P004', status: 'green', hits: [], checkedAt: '2026-12-13' },
+      P001: { plotId: 'P001', status: 'green', hits: [], checkedAt: '2026-12-13' },
+    };
+
+    const fc = buildLotExport(lot, [smallPlot, largePlot], farms, screensByPlotId);
     expect(fc.type).toBe('FeatureCollection');
     expect(fc.features).toHaveLength(2);
 
     const smallFeature = fc.features[0];
     expect(smallFeature.geometry.type).toBe('Point');
+    expect(smallFeature.properties.plotId).toBe('P004');
+    expect(smallFeature.properties.status).toBe('green');
     expect(smallFeature.properties.Area).toBeLessThan(4);
     expect(smallFeature.properties.Area).toBeGreaterThan(2.3);
     expect(smallFeature.properties.ProducerCountry).toBe('ID');
@@ -73,6 +80,8 @@ describe('lib/geo/export', () => {
 
     const largeFeature = fc.features[1];
     expect(largeFeature.geometry.type).toBe('Polygon');
+    expect(largeFeature.properties.plotId).toBe('P001');
+    expect(largeFeature.properties.status).toBe('green');
     expect(largeFeature.properties.Area).toBeGreaterThanOrEqual(4);
 
     const validation = validateExportGeoJSON(fc);
@@ -87,6 +96,8 @@ describe('lib/geo/export', () => {
         {
           type: 'Feature',
           properties: {
+            plotId: 'P001',
+            status: 'green',
             ProducerName: 'Sumber Jaya (mock)',
             ProducerCountry: 'ID',
             ProductionPlace: 'P001',
@@ -127,6 +138,8 @@ describe('lib/geo/export', () => {
         {
           type: 'Feature',
           properties: {
+            plotId: 'P001',
+            status: 'green',
             ProducerName: 'Sumber Jaya (mock)',
             ProducerCountry: 'ID',
             ProductionPlace: 'P001',
@@ -160,6 +173,8 @@ describe('lib/geo/export', () => {
         {
           type: 'Feature',
           properties: {
+            plotId: 'P004',
+            status: 'green',
             ProducerName: 'Sumber Jaya (mock)',
             ProducerCountry: 'ID',
             ProductionPlace: 'P004',
@@ -185,6 +200,8 @@ describe('lib/geo/export', () => {
         {
           type: 'Feature',
           properties: {
+            plotId: 'P001',
+            status: 'green',
             ProducerName: 'Sumber Jaya (mock)',
             ProducerCountry: 'ID',
             ProductionPlace: 'P001',

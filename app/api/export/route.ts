@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getLotById, loadFarms, loadPlots } from '@/lib/fixtures';
+import { getLotById, loadExpectedScreens, loadFarms, loadPlots } from '@/lib/fixtures';
 import { buildLotExport, validateExportGeoJSON } from '@/lib/geo/export';
+import { evaluateLot } from '@/lib/lots';
 import { stripConfidence } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
@@ -26,9 +27,26 @@ export async function GET(request: Request) {
 
   const plots = loadPlots();
   const farms = loadFarms();
+  const screens = loadExpectedScreens();
+  const evaluation = evaluateLot(lot, screens);
+
+  if (evaluation.status !== 'READY') {
+    const blockingPlotIds = evaluation.blockingPlots.map((bp) => bp.plotId);
+    return NextResponse.json(
+      {
+        ok: false,
+        lotId: lot.id,
+        status: evaluation.status,
+        blockingPlotIds,
+        blockingPlots: evaluation.blockingPlots,
+        error: `Export refused: lot ${lot.id} is blocked by plot(s): ${blockingPlotIds.join(', ')}`,
+      },
+      { status: 409 }
+    );
+  }
 
   try {
-    const fc = buildLotExport(lot, plots, farms);
+    const fc = buildLotExport(lot, plots, farms, screens);
     const validation = validateExportGeoJSON(fc);
     if (!validation.valid) {
       return NextResponse.json(
