@@ -38,9 +38,10 @@ if (!existsSync(agentsPath)) {
   for (const match of backtickMatches) {
     const token = match[1].trim();
     if (
-      token.startsWith('docs/') ||
-      token === 'package.json' ||
-      token === '.env.example'
+      token !== '.env.local' &&
+      ((token.includes('/') && !token.includes(' ')) ||
+        token === 'package.json' ||
+        token === '.env.example')
     ) {
       if (checkedPaths.has(token)) continue;
       checkedPaths.add(token);
