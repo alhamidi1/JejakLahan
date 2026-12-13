@@ -1,0 +1,92 @@
+# JejakLahan — Build Report (Step 0, T01–T24)
+
+## 1. Summary & Judge Path Readiness
+
+JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-spec-v2-2191ecf0.pdf`) through **Step 0** and **T01–T21** (plus **T22** documentation in `README.md`), with **T10** live API probing and **T22–T24** production deployment, physical device matrix, and timed rehearsals logged as **blocked** pending external keys, hardware, and permission to deploy.
+
+- **Judge Path Routes (all compiled and dynamically rendered in `npm run build`):**
+  - `/passport/LOT-DEMO-A` — Public lot passport (`READY`), SHA-256 fingerprint, scannable QR SVG, lot-level evidence only, buyer links to `/map?plot=...` behind Indonesia PDP notice (no raw polygon coordinates on the public page).
+  - `/` — Dashboard showing dynamic headline counts (`5 screened, 1 review required, 2 blocked` across 8 mock plots), `"demo data"` / mode badges, EUDR DDS boundary notice, and judge path cards.
+  - `/map` — MapLibre GL JS `6.22.0` + Esri World Imagery (`ESRI_ATTRIBUTION` always visible), 8 fixture plots coloured via `getStatusPresentation`, `EvidencePanel` with rule hits, clearance guidance, SBTN Natural Lands v1.1 cited layer, `"Screen live"`, mobile plot drawing (`"Use my location"` + tap corners + live equal-area ha), and field photo check.
+  - `/lots` — `LOT-DEMO-A` (`READY`), `LOT-DEMO-B` (`BLOCKED` naming `P003`, interactive removal simulation making it `READY`), `"Export EU file"` (`/api/export?lotId=...`), and yield-cap enforcement (`P005` refusal showing `450 kg` remaining).
+  - `/assist` — Grounded assistant with 5 prepared questions, `POST /api/assist` + server-side number verification badge (`"Numbers verified against screening records"`), model metadata (`gemini-4-hydrogen`, fallback `gemini-4-neon`), and refusal on out-of-scope questions.
+  - `/how` — Rule R1–R5 methodology, dataset versions, EU geometry constraints, PDP privacy boundary, and EUDR DDS disclaimer.
+
+- **Verification Summary (after all code/doc edits):**
+  - `npm run verify`: **exit 0** (`verify ok`)
+    - `[1/7] npx tsc --noEmit`: exit 0
+    - `[2/7] npx vitest run`: **15 test files passed, 86 tests passed**
+    - `[3/7] node scripts/check-docs.mjs`: `docs ok`
+    - `[4/7] node scripts/check-fixtures.mjs`: `fixtures ok (5 green, 1 yellow, 2 red; all mock: true)`
+    - `[5/7] node scripts/check-map.mjs`: `map ok (maplibre-gl 6.22.0, Esri World Imagery, attribution visible, zoom 12-14 / 17-18)`
+    - `[6/7] node scripts/check-export.mjs`: `export ok: LOT-DEMO-A (4 features ok), LOT-DEMO-B (2 features ok); negative test rejected polygon with hole (NO_HOLES)`
+    - `[7/7] node scripts/guard.mjs`: `guards ok`
+  - `npm run build`: **exit 0** (`Next.js 16.5.1 (Turbopack)`, all 13 app & API routes built cleanly).
+  - `node scripts/check-export.mjs --test-hole`: **exit 1** (`FAIL (NO_HOLES): Feature 0: Polygon contains 1 hole(s); EU export rejects polygons with holes`).
+  - `env -u GFW_API_KEY node scripts/probe-gfw.mjs --plot P003`: **exit 3** (`Missing required environment variable: GFW_API_KEY`), wrote no files.
+
+---
+
+## 2. Per-Task Status (Step 0, T01–T24)
+
+| Task | Status | Commit SHA | Command(s) Run & Observed Result |
+| --- | --- | --- | --- |
+| **Step 0** | `done` | `1558cae` | `wc -c AGENTS.md` (`3007` bytes `< 6144`); created `.gitignore`, `AGENTS.md`, `docs/spec/jejaklahan-build-spec-v2.pdf`, and all 10 `docs/build/*.md` files. |
+| **T01** | `done` | `81864c6` | `npm ci && npx tsc --noEmit && npm ls next maplibre-gl @upstash/redis @google/genai --depth=0` → **exit 0** (`next@16.5.1`, `maplibre-gl@6.22.0`, `@upstash/redis@1.41.1`, `@google/genai@3.9.0`; zero extra dependencies). |
+| **T02** | `done` | `4301232` (updated `3e5096c`) | `node scripts/check-docs.mjs` → **exit 0** (`docs ok`). |
+| **T03** | `done` | `a9748e7` | `npx vitest run app/api/diag/diag.test.ts && npx tsc --noEmit` → **exit 0** (initial 3 tests passed; expanded in T12). |
+| **T04** | `done` | `806c546` | `npx vitest run lib/rules/engine.test.ts && npx tsc --noEmit` → **exit 0** (`V0` + precedence tests passed). |
+| **T05** | `done` | `ee8141b` | `npx vitest run lib/rules/r1.test.ts` → **exit 0** (`5 passed`: `V1` 0.34 ha 2022 → red, `V2` source failed → yellow). |
+| **T06** | `done` | `0cdabab` | `npx vitest run lib/rules/r2.test.ts` → **exit 0** (`4 passed`: `V3` not forest → green blocking R1, `V4` baseline failed → yellow; `FOREST_CANOPY_PCT = 10` only in `lib/rules/r2.ts`). |
+| **T07** | `done` | `7777360` | `npx vitest run lib/rules/r3.test.ts` → **exit 0** (`4 passed`: `V5` state forest → yellow, `V6` WDPA IUCN → yellow, `V7` empty/failed → yellow). |
+| **T08** | `done` | `c3790a2` | `npx vitest run lib/rules` → **exit 0** (`4 files, 36 passed`: all `V0`–`V15` vectors + `ok`/`empty`/`error`/`timeout`/`429` source states). |
+| **T09** | `done` | `f428b28` | `node scripts/check-fixtures.mjs` → **exit 0** (`fixtures ok (5 green, 1 yellow, 2 red; all mock: true)`). |
+| **T10** | `partial-blocked` | `edff0bd` | `npx vitest run lib/sources/gfw.test.ts` → **exit 0** (`3 passed`); `env -u GFW_API_KEY node scripts/probe-gfw.mjs --plot P003` → **exit 3** (`Missing required environment variable: GFW_API_KEY`). **Blocked on live run** because `GFW_API_KEY` is unset (Open Input 6, logged in `docs/build/07-unknowns.md`). |
+| **T11** | `done` | `f6081a9` | `npm run verify:api` (`npx vitest run app/api/screen/screen.test.ts`) → **exit 0** (`5 passed`: `P003` red R1, `P002` yellow R3, unset key → yellow for every plot). |
+| **T12** | `done` | `46a9941` | `npx vitest run app/api/diag` → **exit 0** (`5 passed`: 4 source keys, dataset versions, 24h cache keeping `upstreamCalls: 1`). |
+| **T13** | `done` | `bbd585b` | `node scripts/check-map.mjs` → **exit 0** (`map ok (maplibre-gl 6.22.0, Esri World Imagery, attribution visible, zoom 12-14 / 17-18)`). |
+| **T14** | `done` | `9426f45` | `npx vitest run lib/format/status.test.ts` → **exit 0** (`5 passed`: full status sentences naming source and date, zero banned wording). |
+| **T15** | `done` | `413114d` | `npx vitest run lib/geo/area.test.ts` → **exit 0** (`4 passed`: 1 ha polygon within 1% at Lampung Barat & 45°N, naive raw-degree calculation shown to disagree). Physical phone geolocation check deferred to T23. |
+| **T16** | `done` | `77a035b` | `npx vitest run lib/lots.test.ts` → **exit 0** (`4 passed`: `LOT-DEMO-B` blocked naming `P003`, removal makes `READY`, `P005` over-cap refused with `450 kg` remaining). |
+| **T17** | `done` | `fb8ee0a` | `npx vitest run lib/geo/export.test.ts` (**exit 0**, `6 passed`), `node scripts/check-export.mjs` (**exit 0** on `LOT-DEMO-A` & `LOT-DEMO-B` + negative hole check), `node scripts/check-export.mjs --test-hole` (**exit 1** naming `NO_HOLES`). |
+| **T18** | `done` | `a2b47ec` | `npx vitest run lib/assist` → **exit 0** (`4 passed`: 5 prepared answers pass number check, `1,240 ha` rejected, weather question returns refusal). |
+| **T19** | `done` | `387aed5` | `npx vitest run app/api/photo` → **exit 0** (`4 passed`: valid class attaches to R4, out-of-list class → `photo check unavailable`, numeric `confidence` stripped). |
+| **T20** | `done` | `86752a1` | `npx vitest run lib/fingerprint.test.ts` → **exit 0** (`4 passed`: SHA-256 change sets `record changed`, unknown lot → `lot not found`, zero raw coordinates in passport payload, QR SVG generated). Live phone QR scan over HTTPS deferred to T23. |
+| **T21** | `done` | `3e5096c` | `npm run verify` (**exit 0**: 15 test files / 86 tests, all 7 checks pass), `npx vitest run scripts/guard.test.mjs` (**exit 0**, `6 passed`), `npm run build` (**exit 0**). |
+| **T22** | `blocked` | `09bf8d7` | `README.md` written (env vars, `vercel --prod --regions sin1`, `DEMO_MODE`, rollback tag instructions). Deployment & `git tag demo-2026-12-16` **blocked** by no-deploy constraint and unprovisioned Vercel secrets (logged in `docs/build/07-unknowns.md`). |
+| **T23** | `blocked` | `4887966` | Device matrix and 10-step airplane-mode checklist structured in `docs/build/08-verify.md` as **blocked** awaiting T22 HTTPS deployment and physical Android/iPhone devices (Open Input 7). |
+| **T24** | `blocked` | `cbd6018` | Two timed rehearsals (< 5 min) template recorded in `docs/build/08-verify.md` as **blocked** awaiting T23 device rehearsal and booth slide QR. |
+
+---
+
+## 3. Open Questions
+
+### From `docs/build/11-open-inputs.md` (Section 11 Open Inputs)
+1. **Exporter or cooperative quote** (`[OWNER: team lead]`): One real exporter or cooperative quote (name, role, company, date, consent) for the proof wall and pitch; without it the slide says the evidence is pending.
+2. **Two confirmed ground-truth plots in Lampung Barat** (`[OWNER: team lead]`): Real polygons for two confirmed ground-truth plots in Lampung Barat so the demo can show a verified case beside the fixtures.
+3. **Real lot and buyer name for the passport** (`[OWNER: cooperative admin]`): A real lot and buyer name for the passport, or explicit permission to use a mock buyer.
+4. **SBTN access decision** (`[OWNER: technical lead]`): Earth Engine account to compute per-plot overlap (section 4.2 route 2), or accept the pre-computed per-plot cited value (section 4.2 route 1).
+5. **EU Information System geometry behaviours (G3)** (`[OWNER: compliance lead]`): Confirmation of the three IS geometry behaviours (6-decimal truncation, no holes/self-intersections, point + real `Area` under 4 ha defaulting to 4 ha if omitted) against the current IS manual.
+6. **Runtime secrets and keys in Vercel** (`[OWNER: team lead]`): `GFW_API_KEY`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` set in Vercel; T10 live probe is blocked without `GFW_API_KEY`.
+7. **Demo hardware inventory** (`[OWNER: team lead]`): Exact Android phone model, iPhone model, and booth laptop for the Wednesday device test.
+8. **Definition of forest (`FOREST_CANOPY_PCT`)** (`[OWNER: team lead]`): Confirmation of whether the team adopts 10% canopy cover in 2000 as its definition of forest (`FOREST_CANOPY_PCT = 10` in `lib/rules/r2.ts`).
+
+### Task Blockers Logged in `docs/build/07-unknowns.md`
+9. **T10 — Live Global Nature Watch probe (`[OWNER: team lead]`):** `node scripts/probe-gfw.mjs --plot P003` cannot run live queries because `GFW_API_KEY` is unset; cached fixtures are used until provisioned.
+10. **T22 — Vercel production deployment & tagging (`[OWNER: team lead]`):** Blocked by the no-deploy directive and unprovisioned Vercel environment variables (`GFW_API_KEY`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NEXT_PUBLIC_APP_URL`, `DEMO_MODE`).
+11. **T23 — Physical device matrix & airplane-mode rehearsal (`[OWNER: team lead]`):** Blocked awaiting T22 HTTPS deployment and physical Android/iPhone hardware (Open Input 7).
+12. **T24 — Two timed rehearsals under five minutes (`[OWNER: team lead]`):** Blocked awaiting T23 device rehearsal and booth slide QR code.
+
+---
+
+## 4. Assumptions
+
+1. **`docs/build/` file numbering:** Section 6 maps sections 1–5 and 7–11 to `01-product.md` … `05-fixtures.md` and `07-unknowns.md` … `11-open-inputs.md`, skipping `06` (the file map itself), so `docs/build/` contains 10 files (`01`–`05`, `07`–`11`).
+2. **Forest canopy definition:** `FOREST_CANOPY_PCT = 10` is kept solely in `lib/rules/r2.ts` per spec section 3.4 until Open Input 8 is confirmed.
+3. **Mock fixtures & source cache:** `fixtures/source-cache/P001.json`..`P008.json` and `fixtures/*.json` / `fixtures/plots.geojson` are deterministic mock records carrying `"mock": true` (and Lampung Barat convex sample geometries whose `areaHa` matches equal-area projection within `0.000041 ha`) until `GFW_API_KEY` is supplied to execute `scripts/probe-gfw.mjs`.
+4. **Yield cap calculation:** Plot yield caps use `yieldCapKg = Math.round(areaHa * 900)` for coffee plots, with `fixtures/deliveries.json` seeded on `P005` to leave `450 kg` remaining so over-cap refusals are testable and demonstrable.
+5. **Redis cache fallback:** `lib/sources/cache.ts` uses `@upstash/redis` under strict `jl:` keys (`jl:screen:<plotId>:<date>`, `jl:diag:<date>`) when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, and falls back to an in-memory 24 h TTL store when unset so local/offline verification runs cleanly.
+6. **Passport buyer label:** Public passports render `"Pending cooperative confirmation (demo data)"` for `buyerLabel` until Open Input 3 is resolved by the cooperative admin.
+7. **Zero unpinned dependencies:** Equal-area calculation (`lib/geo/area.ts`, WGS84 authalic spherical excess `R = 6371007.181` m), EU export geometry validation (`lib/geo/export.ts`), and QR SVG generation (`lib/qr.ts`, pure-TS Reed-Solomon GF(256) byte-mode Versions 1–6) are implemented in TypeScript without adding packages beyond the pinned `package.json`.
+8. **Lockfile peer resolution:** Because user npm configuration had `legacy-peer-deps = true`, `package-lock.json` was generated with `vite` (required non-optional peer dependency of `vitest@5.1.2`) resolved without modifying `package.json`.
+9. **Next.js 16 TypeScript config:** `tsconfig.json` uses `"jsx": "react-jsx"` (required by `next build` in Next.js 16.5.1) and `.gitignore` ignores generated `next-env.d.ts` so `npm run build` leaves `git status` clean.
