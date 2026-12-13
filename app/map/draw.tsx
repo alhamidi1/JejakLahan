@@ -269,6 +269,7 @@ export function MapWorkspace({
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(initialSelectedPlotId);
   const [drawMode, setDrawMode] = useState(false);
   const [draftCorners, setDraftCorners] = useState<Array<[number, number]>>([]);
+  const [fitAllVersion, setFitAllVersion] = useState(0);
 
   const selectedPlot = useMemo(
     () => plots.find((p) => p.id === selectedPlotId) ?? null,
@@ -344,6 +345,7 @@ export function MapWorkspace({
               onClick={() => {
                 setDrawMode(false);
                 setSelectedPlotId(null);
+                setFitAllVersion((v) => v + 1);
               }}
             >
               All ({plots.length})
@@ -390,6 +392,7 @@ export function MapWorkspace({
           drawMode={drawMode}
           draftCorners={draftCorners}
           onAddCorner={handleAddCorner}
+          fitAllVersion={fitAllVersion}
         />
       </div>
 

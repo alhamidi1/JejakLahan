@@ -95,8 +95,13 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 
 ## 5. Live Review Fixes (Post-T24)
 
-### `FIX-1` — Blocked lots must never export
+### `FIX-1` (`4a7bd93`) — Blocked lots must never export
 - **`app/api/export/route.ts`:** Evaluates the requested lot with `evaluateLot(lot, loadExpectedScreens())` before generating GeoJSON. Any lot containing a non-green or unscreened plot returns HTTP `409` with `{ ok: false, lotId, status: "BLOCKED", blockingPlotIds, blockingPlots, error }` naming the blocking plot IDs.
 - **`lib/geo/export.ts`:** Extended `ExportProperties` and `validateExportGeoJSON()` to require `plotId` and `status` (`green | yellow | red | unscreened`) on every exported feature; `buildLotExport()` populates both from the screening map so an export can never be read as clean without provenance.
 - **`app/lots/page.tsx` & `app/lots/lots.module.css`:** Disables the Export button when a lot is blocked, displays the inline blocking reason (e.g. `P003`), and replaces any export toast with the blocking error message on `409`.
 - **Verification (`npm run verify`):** `app/api/export/export.test.ts` and `scripts/check-export.mjs` assert HTTP `409` for `LOT-DEMO-B` naming `P003`, HTTP `200` with 4 validated features (carrying `plotId` + `status: "green"`) for `LOT-DEMO-A`, and rejection of polygons with holes (`NO_HOLES`).
+
+### `FIX-2` — Map must frame all 8 plots
+- **`lib/geo/bounds.ts` & `lib/geo/bounds.test.ts`:** Added pure `computePlotsBounds()`, `getGeometryCentroid()`, and `boundsContainsPoint()` helpers covering `Point`, `Polygon`, and `MultiPolygon` geometries.
+- **`components/MapView.tsx` & `app/map/draw.tsx`:** Initializes MapLibre with `bounds` and `fitBounds` (with padding `{ top: 76, right: 44, bottom: 56, left: 44 }`) over all 8 fixture plots on initial load when no single plot is selected, and re-fits to all 8 plots (`fitAllVersion` + `fitBounds`) whenever `"All (8)"` is clicked after zooming into an individual plot.
+- **Verification (`npm run verify` & `npm run build`):** `lib/geo/bounds.test.ts` and `scripts/check-map.mjs` assert that the computed initial bounds (`[104.112000, -5.132000]..[104.327200, -5.023230]`) contain the centroids of all 8 fixture plots (`P001`–`P008`), alongside clean `npm run verify` and `npm run build` (not deployed).

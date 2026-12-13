@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getStatusPresentation } from '@/lib/format/status';
-import { computeCentroid, roundCoord, type LonLat } from '@/lib/geo/area';
+import { roundCoord } from '@/lib/geo/area';
+import { computePlotsBounds, getGeometryCentroid } from '@/lib/geo/bounds';
 import type { GeoJsonGeometry, Plot, ScreenResult } from '@/lib/rules/types';
 import {
   DASHBOARD_ZOOM,
@@ -22,34 +23,12 @@ export interface MapViewProps {
   drawMode: boolean;
   draftCorners: Array<[number, number]>;
   onAddCorner?: (coord: [number, number]) => void;
+  fitAllVersion?: number;
 }
 
 const DEFAULT_CENTER: [number, number] = [104.22, -5.08];
 const UNSCREENED_COLOR = '#6c776e';
-
-function getGeometryCenter(geometry: GeoJsonGeometry): [number, number] {
-  if (geometry.type === 'Point') {
-    return [geometry.coordinates[0], geometry.coordinates[1]];
-  }
-  if (geometry.type === 'Polygon') {
-    const ring = geometry.coordinates[0] as unknown as readonly LonLat[];
-    return ring && ring.length > 0 ? computeCentroid(ring) : DEFAULT_CENTER;
-  }
-  const firstRing = geometry.coordinates[0]?.[0] as unknown as readonly LonLat[] | undefined;
-  return firstRing && firstRing.length > 0 ? computeCentroid(firstRing) : DEFAULT_CENTER;
-}
-
-function getPlotsDashboardCenter(plots: Plot[]): [number, number] {
-  if (plots.length === 0) return DEFAULT_CENTER;
-  let sumLon = 0;
-  let sumLat = 0;
-  for (const plot of plots) {
-    const [lon, lat] = getGeometryCenter(plot.geometry);
-    sumLon += lon;
-    sumLat += lat;
-  }
-  return [sumLon / plots.length, sumLat / plots.length];
-}
+const ALL_PLOTS_FIT_PADDING = { top: 76, right: 44, bottom: 56, left: 44 };
 
 function buildPlotsFeatureCollection(
   plots: Plot[],
@@ -120,6 +99,7 @@ export function MapView({
   drawMode,
   draftCorners,
   onAddCorner,
+  fitAllVersion = 0,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -139,7 +119,7 @@ export function MapView({
   const initialSelectedRef = useRef(selectedPlotId);
   const initialCornersRef = useRef(draftCorners);
 
-  const dashboardCenter = useMemo(() => getPlotsDashboardCenter(plots), [plots]);
+  const allPlotsBounds = useMemo(() => computePlotsBounds(plots), [plots]);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,10 +138,7 @@ export function MapView({
       const startPlot = initialSelectedRef.current
         ? initialPlotsRef.current.find((p) => p.id === initialSelectedRef.current)
         : undefined;
-      const startCenter = startPlot
-        ? getGeometryCenter(startPlot.geometry)
-        : getPlotsDashboardCenter(initialPlotsRef.current);
-      const startZoom = startPlot ? PLOT_ZOOM.default : DASHBOARD_ZOOM.default;
+      const initialBounds = computePlotsBounds(initialPlotsRef.current);
 
       mapInstance = new maplibre.Map({
         container,
@@ -184,8 +161,23 @@ export function MapView({
             },
           ],
         },
-        center: startCenter,
-        zoom: startZoom,
+        ...(startPlot
+          ? {
+              center: getGeometryCentroid(startPlot.geometry),
+              zoom: PLOT_ZOOM.default,
+            }
+          : initialBounds
+            ? {
+                bounds: initialBounds,
+                fitBoundsOptions: {
+                  padding: ALL_PLOTS_FIT_PADDING,
+                  maxZoom: DASHBOARD_ZOOM.max,
+                },
+              }
+            : {
+                center: DEFAULT_CENTER,
+                zoom: DASHBOARD_ZOOM.default,
+              }),
         minZoom: 4,
         maxZoom: 19,
         attributionControl: false,
@@ -311,6 +303,14 @@ export function MapView({
           }
         });
 
+        if (!startPlot && initialBounds) {
+          mapInstance.fitBounds(initialBounds, {
+            padding: ALL_PLOTS_FIT_PADDING,
+            maxZoom: DASHBOARD_ZOOM.max,
+            duration: 0,
+          });
+        }
+
         mapRef.current = mapInstance;
         setMapReady(true);
       });
@@ -363,19 +363,19 @@ export function MapView({
       const target = plots.find((p) => p.id === selectedPlotId);
       if (target) {
         map.flyTo({
-          center: getGeometryCenter(target.geometry),
+          center: getGeometryCentroid(target.geometry),
           zoom: PLOT_ZOOM.default,
           essential: true,
         });
       }
-    } else {
-      map.flyTo({
-        center: dashboardCenter,
-        zoom: DASHBOARD_ZOOM.default,
+    } else if (allPlotsBounds) {
+      map.fitBounds(allPlotsBounds, {
+        padding: ALL_PLOTS_FIT_PADDING,
+        maxZoom: DASHBOARD_ZOOM.max,
         essential: true,
       });
     }
-  }, [mapReady, drawMode, selectedPlotId, plots, dashboardCenter]);
+  }, [mapReady, drawMode, selectedPlotId, plots, allPlotsBounds, fitAllVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
