@@ -2,29 +2,37 @@ import type { PlotStatus, RuleHit, RuleId, ScreenResult } from '@/lib/rules/type
 
 export interface StatusStyle {
   badgeLabel: string;
+  symbol: string;
   colorHex: string;
   bgHex: string;
   borderHex: string;
+  mapHex: string;
 }
 
 const STATUS_STYLE_MAP: Record<PlotStatus, StatusStyle> = {
   green: {
     badgeLabel: 'Screened',
-    colorHex: '#166534',
-    bgHex: '#dcfce7',
-    borderHex: '#86efac',
+    symbol: '✓',
+    colorHex: '#155434',
+    bgHex: '#e6f3ec',
+    borderHex: '#9ac9b0',
+    mapHex: '#1d8a52',
   },
   yellow: {
     badgeLabel: 'Review required',
-    colorHex: '#854d0e',
-    bgHex: '#fef9c3',
-    borderHex: '#fde047',
+    symbol: '!',
+    colorHex: '#7a4b0b',
+    bgHex: '#fbf2dc',
+    borderHex: '#e4c17a',
+    mapHex: '#d98a12',
   },
   red: {
     badgeLabel: 'Blocked',
-    colorHex: '#991b1b',
-    bgHex: '#fee2e2',
-    borderHex: '#fca5a5',
+    symbol: '×',
+    colorHex: '#8d2420',
+    bgHex: '#fae8e6',
+    borderHex: '#e4a49f',
+    mapHex: '#cf3a33',
   },
 };
 
@@ -45,9 +53,11 @@ export interface FormattedRuleHit {
 export interface StatusPresentation {
   status: PlotStatus;
   badgeLabel: string;
+  symbol: string;
   colorHex: string;
   bgHex: string;
   borderHex: string;
+  mapHex: string;
   sentence: string;
   hitsFormatted: FormattedRuleHit[];
 }
@@ -225,9 +235,11 @@ export function getStatusPresentation(result: ScreenResult): StatusPresentation 
   return {
     status: result.status,
     badgeLabel: style.badgeLabel,
+    symbol: style.symbol,
     colorHex: style.colorHex,
     bgHex: style.bgHex,
     borderHex: style.borderHex,
+    mapHex: style.mapHex,
     sentence: buildStatusSentence(result),
     hitsFormatted,
   };

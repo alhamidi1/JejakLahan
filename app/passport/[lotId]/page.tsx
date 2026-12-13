@@ -26,14 +26,18 @@ export default async function PassportPage({ params }: PassportPageProps) {
   if (!lot) {
     const notFound = resolvePassportNotFound();
     return (
-      <section className={styles.notFoundCard}>
-        <h1 className={styles.notFoundTitle}>{notFound.message}</h1>
-        <p className={styles.notFoundText}>
-          No lot passport exists for &ldquo;{lotId}&rdquo;. Check the lot ID on the QR label or
-          return to the dashboard.
-        </p>
-        <Link href="/">Return to overview</Link>
-      </section>
+      <div className={styles.page}>
+        <section className={styles.notFoundCard}>
+          <h1 className={styles.notFoundTitle}>{notFound.message}</h1>
+          <p className={styles.notFoundText}>
+            No lot passport exists for &ldquo;{lotId}&rdquo;. Check the lot ID on the QR label or
+            return to the overview.
+          </p>
+          <Link href="/" className={styles.notFoundLink}>
+            Return to overview
+          </Link>
+        </section>
+      </div>
     );
   }
 
@@ -45,122 +49,128 @@ export default async function PassportPage({ params }: PassportPageProps) {
   if (!evidence) {
     const notFound = resolvePassportNotFound();
     return (
-      <section className={styles.notFoundCard}>
-        <h1 className={styles.notFoundTitle}>{notFound.message}</h1>
-      </section>
+      <div className={styles.page}>
+        <section className={styles.notFoundCard}>
+          <h1 className={styles.notFoundTitle}>{notFound.message}</h1>
+        </section>
+      </div>
     );
   }
 
   const baselineHash = computeLotFingerprint(evidence);
   const fingerprint = compareLotFingerprint(evidence, baselineHash);
+  const isReady = evaluation.status === 'READY';
 
   let qrSvg = '';
   try {
-    qrSvg = generateQrSvg(evidence.passportUrl, { size: 176, margin: 3 });
+    qrSvg = generateQrSvg(evidence.passportUrl, { size: 156, margin: 2 });
   } catch {
-    qrSvg = generateQrSvg(`/passport/${encodeURIComponent(lot.id)}`, { size: 176, margin: 3 });
+    qrSvg = generateQrSvg(`/passport/${encodeURIComponent(lot.id)}`, { size: 156, margin: 2 });
   }
 
   return (
     <div className={styles.page}>
-      <section className={styles.headerCard}>
-        <div className={styles.headerInfo}>
-          <div className={styles.topBadges}>
-            <span
-              className={
-                evaluation.status === 'READY' ? styles.lotStateReady : styles.lotStateBlocked
-              }
-            >
-              {evaluation.status}
+      <article className={styles.certificate}>
+        <header className={styles.certTop}>
+          <div className={styles.topTags}>
+            <span className={isReady ? styles.lotStateReady : styles.lotStateBlocked}>
+              <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
+              <span>{evaluation.status}</span>
             </span>
             <span className={styles.metaBadge}>demo data</span>
-            <span className={styles.metaBadge}>mode: {env.mode}</span>
             <span className={styles.metaBadge}>{fingerprint.flagLabel}</span>
           </div>
 
-          <h1 className={styles.title}>Lot Passport: {evidence.lotId}</h1>
+          <h1 className={styles.title}>{evidence.lotId}</h1>
           <p className={styles.subtitle}>{evidence.lotName}</p>
+        </header>
 
-          <div className={styles.metaGrid}>
-            <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>Buyer</span>
-              <span className={styles.metaValue}>{evidence.buyerLabel}</span>
+        <section className={styles.summarySplit} aria-label="Lot summary and QR verification">
+          <dl className={styles.kvList}>
+            <div className={styles.kvRow}>
+              <dt>Buyer</dt>
+              <dd>{evidence.buyerLabel}</dd>
             </div>
-            <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>Plots in lot</span>
-              <span className={styles.metaValue}>
+            <div className={styles.kvRow}>
+              <dt>Screening mode</dt>
+              <dd className={styles.mono}>{env.mode}</dd>
+            </div>
+            <div className={styles.kvRow}>
+              <dt>Plots in lot</dt>
+              <dd>
                 {evaluation.plotCount} total ({evaluation.greenCount} screened,{' '}
                 {evaluation.yellowCount} review required, {evaluation.redCount} blocked)
-              </span>
+              </dd>
             </div>
-            <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>SHA-256 fingerprint ({fingerprint.flagLabel})</span>
-              <span className={styles.fingerprintHash}>{fingerprint.hash}</span>
+            <div className={styles.kvRow}>
+              <dt>SHA-256 ({fingerprint.flagLabel})</dt>
+              <dd className={styles.fingerprintHash}>{fingerprint.hash}</dd>
             </div>
-          </div>
-        </div>
+          </dl>
 
-        <aside className={styles.qrBox} aria-label="Lot passport QR code">
-          <div
-            className={styles.qrSvg}
-            dangerouslySetInnerHTML={{ __html: qrSvg }}
-          />
-          <span className={styles.qrCaption}>{evidence.passportUrl}</span>
-        </aside>
-      </section>
+          <aside className={styles.qrBox} aria-label="Lot passport QR code">
+            <div
+              className={styles.qrSvg}
+              dangerouslySetInnerHTML={{ __html: qrSvg }}
+            />
+            <span className={styles.qrCaption}>{evidence.passportUrl}</span>
+          </aside>
+        </section>
 
-      <p className={styles.privacyNote}>
-        <strong>Privacy &amp; EUDR scope (Indonesia PDP law):</strong> This public passport shows
-        lot-level screening evidence only. Farmer boundary polygon coordinates are personal data and
-        are omitted here; authorized buyers can inspect plot geometry via the buyer link on each
-        plot row. The EU importer files the Due Diligence Statement (DDS); JejakLahan prepares
-        plot-level evidence and never submits to the EU Information System.
-      </p>
+        <section className={styles.evidenceSection} aria-label="Lot-level plot evidence">
+          <h2 className={styles.sectionTitle}>Per-plot screening evidence</h2>
+          <ul className={styles.plotRows}>
+            {evidence.plots.map((plotEvidence) => {
+              const screen = screens[plotEvidence.plotId];
+              const presentation = screen ? getStatusPresentation(screen) : null;
 
-      <section className={styles.evidenceSection} aria-label="Lot-level plot evidence">
-        <h2 className={styles.sectionTitle}>Per-plot screening evidence</h2>
-        <div className={styles.plotList}>
-          {evidence.plots.map((plotEvidence) => {
-            const screen = screens[plotEvidence.plotId];
-            const presentation = screen ? getStatusPresentation(screen) : null;
+              return (
+                <li key={plotEvidence.plotId} className={styles.plotRow}>
+                  <div className={styles.plotRowHeader}>
+                    <span className={styles.plotId}>{plotEvidence.plotId}</span>
+                    {presentation ? (
+                      <span
+                        className={styles.statusBadge}
+                        style={{
+                          color: presentation.colorHex,
+                          backgroundColor: presentation.bgHex,
+                          borderColor: presentation.borderHex,
+                        }}
+                      >
+                        <span aria-hidden="true">{presentation.symbol}</span>
+                        <span>{presentation.badgeLabel}</span>
+                      </span>
+                    ) : null}
+                  </div>
 
-            return (
-              <article key={plotEvidence.plotId} className={styles.plotCard}>
-                <div className={styles.plotCardHeader}>
-                  <span className={styles.plotId}>{plotEvidence.plotId}</span>
-                  {presentation ? (
-                    <span
-                      className={styles.statusBadge}
-                      style={{
-                        color: presentation.colorHex,
-                        backgroundColor: presentation.bgHex,
-                        borderColor: presentation.borderHex,
-                      }}
-                    >
-                      {presentation.badgeLabel}
+                  <p className={styles.sentence}>{plotEvidence.sentence}</p>
+
+                  <div className={styles.plotFooter}>
+                    <span className={styles.sourcesLine}>
+                      {plotEvidence.sources.join(', ')} &middot; Checked{' '}
+                      {formatCheckDate(plotEvidence.checkedAt)}
                     </span>
-                  ) : null}
-                </div>
+                    <Link
+                      href={`/map?plot=${encodeURIComponent(plotEvidence.plotId)}`}
+                      className={styles.buyerLink}
+                    >
+                      Buyer plot inspection &rarr;
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-                <p className={styles.sentence}>{plotEvidence.sentence}</p>
-
-                <div className={styles.plotFooter}>
-                  <span className={styles.sourcesLine}>
-                    Sources: {plotEvidence.sources.join(', ')} &middot; Checked{' '}
-                    {formatCheckDate(plotEvidence.checkedAt)}
-                  </span>
-                  <Link
-                    href={`/map?plot=${encodeURIComponent(plotEvidence.plotId)}`}
-                    className={styles.buyerLink}
-                  >
-                    Buyer plot inspection &rarr;
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+        <footer className={styles.privacyFooter}>
+          <strong>Privacy &amp; EUDR scope (Indonesia PDP law):</strong> This public certificate
+          publishes lot-level screening sentences only. Farmer boundary polygon coordinates are
+          personal data and are omitted here; authorized buyers can inspect plot geometry via the
+          buyer link on each row. The EU importer files the Due Diligence Statement (DDS);
+          JejakLahan never submits to the EU Information System.
+        </footer>
+      </article>
     </div>
   );
 }

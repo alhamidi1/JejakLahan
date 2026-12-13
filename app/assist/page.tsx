@@ -94,19 +94,22 @@ export default function AssistPage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.headerCard}>
+      <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
-          <h1 className={styles.title}>Compliance Assistant</h1>
+          <div>
+            <p className={styles.eyebrow}>Grounded Record Verification</p>
+            <h1 className={styles.title}>Compliance Assistant</h1>
+          </div>
           <span className={styles.metaBadge}>demo data</span>
         </div>
         <p className={styles.lead}>
           Answers are generated strictly from JejakLahan screening, lot, and yield-cap records.
-          Every number in a non-refusal answer is verified against the screening context before
-          display.
+          Every number in a non-refusal answer is deterministically checked against the screening
+          context before display.
         </p>
-      </section>
+      </header>
 
-      <section className={styles.panel} aria-label="Ask a compliance question">
+      <section className={styles.promptsSection} aria-label="Prepared questions">
         <h2 className={styles.sectionTitle}>Prepared questions</h2>
         <div className={styles.questionGrid}>
           {preparedQuestions.map((item) => (
@@ -124,22 +127,6 @@ export default function AssistPage() {
             </button>
           ))}
         </div>
-
-        <h2 className={styles.sectionTitle}>Custom question</h2>
-        <form className={styles.form} onSubmit={handleFormSubmit}>
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="Ask about plots, lots, rules, or yield caps..."
-            aria-label="Compliance question"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            maxLength={500}
-          />
-          <button type="submit" className={styles.submitBtn} disabled={loading || !question.trim()}>
-            {loading ? 'Checking records...' : 'Ask'}
-          </button>
-        </form>
       </section>
 
       {error ? (
@@ -149,36 +136,65 @@ export default function AssistPage() {
       ) : null}
 
       {response ? (
-        <section className={styles.answerCard} aria-label="Assistant answer" aria-live="polite">
-          <div className={styles.answerMeta}>
-            {isVerified && !response.refused ? (
-              <span className={styles.verifiedBadge}>
-                Numbers verified against screening records
-              </span>
-            ) : null}
-            {response.refused ? (
-              <span className={styles.refusedBadge}>Out of scope &mdash; refused</span>
-            ) : null}
-            <span className={styles.metaBadge}>demo data</span>
-            <span className={styles.metaBadge}>mode: {response.mode}</span>
-            <span className={styles.metaBadge}>model: {response.modelUsed}</span>
-            {response.fallbackUsed ? (
-              <span className={styles.metaBadge}>fallback</span>
-            ) : null}
-            {response.unavailable ? (
-              <span className={styles.metaBadge}>model unavailable</span>
-            ) : null}
-          </div>
-
+        <section className={styles.answerDoc} aria-label="Assistant answer" aria-live="polite">
           {askedQuestion ? (
-            <p className={styles.askedQuestion}>
-              <strong>Question:</strong> {askedQuestion}
-            </p>
+            <div className={styles.askedBubble}>
+              <span className={styles.askedLabel}>Question</span>
+              <p className={styles.askedText}>{askedQuestion}</p>
+            </div>
           ) : null}
 
-          <p className={styles.answerBody}>{response.answer}</p>
+          <div className={styles.answerBodyWrap}>
+            <div className={styles.answerBadges}>
+              {isVerified && !response.refused ? (
+                <span className={styles.verifiedBadge}>
+                  <span aria-hidden="true">✓</span>
+                  <span>Numbers verified against screening records</span>
+                </span>
+              ) : null}
+              {response.refused ? (
+                <span className={styles.refusedBadge}>
+                  <span aria-hidden="true">×</span>
+                  <span>Out of scope &mdash; refused</span>
+                </span>
+              ) : null}
+            </div>
+
+            <p className={styles.answerBody}>{response.answer}</p>
+
+            <footer className={styles.answerFooter}>
+              <span className={styles.metaTag}>demo data</span>
+              <span className={styles.metaTag}>mode: {response.mode}</span>
+              <span className={styles.metaTag}>model: {response.modelUsed}</span>
+              {response.fallbackUsed ? <span className={styles.metaTag}>fallback</span> : null}
+              {response.unavailable ? (
+                <span className={styles.metaTag}>model unavailable</span>
+              ) : null}
+            </footer>
+          </div>
         </section>
       ) : null}
+
+      <section className={styles.composerWrap} aria-label="Ask a compliance question">
+        <form className={styles.form} onSubmit={handleFormSubmit}>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="Ask about plots, lots, rules R1–R5, or yield caps…"
+            aria-label="Compliance question"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            maxLength={500}
+          />
+          <button
+            type="submit"
+            className={styles.submitBtn}
+            disabled={loading || !question.trim()}
+          >
+            {loading ? 'Checking…' : 'Ask'}
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

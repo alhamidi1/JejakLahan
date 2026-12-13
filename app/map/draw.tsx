@@ -142,102 +142,111 @@ export function DrawPlotControls({
 
   return (
     <section className={styles.drawPanel} aria-label="Draw a plot controls">
-      <div className={styles.header}>
-        <div>
-          <span className={styles.badge}>T15 · Field drawing</span>
-          <h2 className={styles.title}>Draw a plot on the map</h2>
+      <div className={styles.panelBody}>
+        <div className={styles.header}>
+          <div>
+            <span className={styles.eyebrow}>Field boundary draw</span>
+            <h2 className={styles.title}>Draw a plot on the map</h2>
+          </div>
+          <button type="button" className={styles.ghostButton} onClick={onCancel}>
+            Cancel
+          </button>
         </div>
-        <button type="button" className={styles.ghostButton} onClick={onCancel}>
-          Cancel
-        </button>
+
+        <p className={styles.instructions}>
+          Place at least 3 corners using GPS for your first corner or tapping directly on the
+          satellite imagery.
+        </p>
+
+        <label className={styles.inputLabel}>
+          <span>Plot label</span>
+          <input
+            type="text"
+            value={plotName}
+            onChange={(e) => setPlotName(e.target.value)}
+            className={styles.textInput}
+            maxLength={80}
+          />
+        </label>
+
+        <div className={styles.gpsRow}>
+          <button
+            type="button"
+            className={styles.gpsButton}
+            onClick={handleUseMyLocation}
+            disabled={locating}
+          >
+            {locating ? 'Locating…' : 'Use my location'}
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={onUndoCorner}
+            disabled={corners.length === 0}
+          >
+            Undo corner
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={onClearCorners}
+            disabled={corners.length === 0}
+          >
+            Clear
+          </button>
+        </div>
+
+        {locationNotice && (
+          <div className={styles.noticeBox} role="status">
+            {locationNotice}
+          </div>
+        )}
+
+        <div className={styles.metricsStrip}>
+          <div className={styles.metricCell}>
+            <span className={styles.metricLabel}>Corners placed</span>
+            <span className={styles.metricValue}>
+              {corners.length} {corners.length < 3 ? '(need 3+)' : 'ready'}
+            </span>
+          </div>
+          <div className={styles.metricCell}>
+            <span className={styles.metricLabel}>Equal-area estimate</span>
+            <span className={styles.metricValue}>{liveAreaHa.toFixed(4)} ha</span>
+          </div>
+        </div>
+
+        <p className={styles.projectionNote}>
+          Projected in equal-area meters on WGS84 authalic radius (never raw degrees).
+        </p>
+
+        {corners.length > 0 && (
+          <details className={styles.disclosure}>
+            <summary className={styles.disclosureSummary}>
+              Corner coordinates ({corners.length})
+            </summary>
+            <ol className={styles.cornerList}>
+              {corners.map(([lon, lat], idx) => (
+                <li key={`${idx}-${lon}-${lat}`}>
+                  Corner {idx + 1}: {lat.toFixed(6)}, {lon.toFixed(6)}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+
+        {saveError && <p className={styles.errorText}>{saveError}</p>}
       </div>
 
-      <p className={styles.instructions}>
-        Place at least 3 corners by using GPS for your first corner and tapping the satellite map
-        to outline the plot boundary.
-      </p>
-
-      <label className={styles.inputLabel}>
-        <span>Plot label</span>
-        <input
-          type="text"
-          value={plotName}
-          onChange={(e) => setPlotName(e.target.value)}
-          className={styles.textInput}
-          maxLength={80}
-        />
-      </label>
-
-      <div className={styles.gpsRow}>
+      <div className={styles.stickyFooter}>
         <button
           type="button"
-          className={styles.gpsButton}
-          onClick={handleUseMyLocation}
-          disabled={locating}
+          className={styles.saveButton}
+          onClick={handleSaveAndScreen}
+          disabled={!canSave}
         >
-          {locating ? 'Locating…' : 'Use my location'}
-        </button>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={onUndoCorner}
-          disabled={corners.length === 0}
-        >
-          Undo corner
-        </button>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={onClearCorners}
-          disabled={corners.length === 0}
-        >
-          Clear
+          {saving ? 'Screening plot…' : 'Save & Screen Plot'}
         </button>
       </div>
-
-      {locationNotice && (
-        <div className={styles.noticeBox} role="status">
-          {locationNotice}
-        </div>
-      )}
-
-      <div className={styles.metricsGrid}>
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Corners placed</span>
-          <span className={styles.metricValue}>
-            {corners.length} {corners.length < 3 ? '(need 3+)' : 'ready'}
-          </span>
-        </div>
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Equal-area estimate</span>
-          <span className={styles.metricValue}>{liveAreaHa.toFixed(4)} ha</span>
-        </div>
-      </div>
-
-      <p className={styles.projectionNote}>
-        Area computed with equal-area spherical excess on WGS84 authalic radius (not raw degrees).
-      </p>
-
-      {corners.length > 0 && (
-        <ol className={styles.cornerList}>
-          {corners.map(([lon, lat], idx) => (
-            <li key={`${idx}-${lon}-${lat}`}>
-              Corner {idx + 1}: {lat.toFixed(6)}, {lon.toFixed(6)}
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {saveError && <p className={styles.errorText}>{saveError}</p>}
-
-      <button
-        type="button"
-        className={styles.saveButton}
-        onClick={handleSaveAndScreen}
-        disabled={!canSave}
-      >
-        {saving ? 'Screening plot…' : 'Save & Screen Plot'}
-      </button>
     </section>
   );
 }
@@ -305,99 +314,96 @@ export function MapWorkspace({
   }
 
   return (
-    <div className={mapStyles.page}>
-      <div className={mapStyles.topBar}>
-        <div>
-          <h1 className={mapStyles.heading}>Satellite Screening Map</h1>
-          <p className={mapStyles.subheading}>
-            Inspect plots on Esri World Imagery, review R1–R5 evidence, run live screening, or
-            draw a new plot.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className={drawMode ? mapStyles.activeDrawToggle : mapStyles.drawToggle}
-          onClick={handleToggleDrawMode}
-        >
-          {drawMode ? 'Back to inspection' : 'Draw plot'}
-        </button>
-      </div>
-
-      <div className={mapStyles.plotChipRow} aria-label="Plot selector">
-        <button
-          type="button"
-          className={
-            !drawMode && selectedPlotId === null ? mapStyles.plotChipActive : mapStyles.plotChip
-          }
-          onClick={() => {
-            setDrawMode(false);
-            setSelectedPlotId(null);
-          }}
-        >
-          All plots ({plots.length})
-        </button>
-
-        {plots.map((plot) => {
-          const screen = screensByPlotId[plot.id];
-          const presentation = screen ? getStatusPresentation(screen) : null;
-          const isSelected = !drawMode && selectedPlotId === plot.id;
-          return (
+    <div className={mapStyles.workspace}>
+      <div className={mapStyles.mapColumn}>
+        <div className={mapStyles.floatingBar}>
+          <div
+            className={mapStyles.plotScroller}
+            role="region"
+            aria-label="Plot selector"
+            tabIndex={0}
+          >
             <button
-              key={plot.id}
               type="button"
-              className={isSelected ? mapStyles.plotChipActive : mapStyles.plotChip}
-              onClick={() => handleSelectPlot(plot.id)}
-            >
-              {presentation && (
-                <span
-                  className={mapStyles.statusDot}
-                  style={{ backgroundColor: presentation.colorHex }}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{plot.id}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className={mapStyles.splitLayout}>
-        <div className={mapStyles.mapColumn}>
-          <MapView
-            plots={plots}
-            screensByPlotId={screensByPlotId}
-            selectedPlotId={selectedPlotId}
-            onSelectPlot={handleSelectPlot}
-            drawMode={drawMode}
-            draftCorners={draftCorners}
-            onAddCorner={handleAddCorner}
-          />
-        </div>
-
-        <div className={mapStyles.panelColumn}>
-          {drawMode ? (
-            <DrawPlotControls
-              corners={draftCorners}
-              onSetFirstCorner={handleSetFirstCorner}
-              onUndoCorner={() => setDraftCorners((prev) => prev.slice(0, -1))}
-              onClearCorners={() => setDraftCorners([])}
-              onPlotScreened={handlePlotScreened}
-              onCancel={() => {
+              className={
+                !drawMode && selectedPlotId === null
+                  ? mapStyles.plotChipActive
+                  : mapStyles.plotChip
+              }
+              onClick={() => {
                 setDrawMode(false);
-                setDraftCorners([]);
+                setSelectedPlotId(null);
               }}
-            />
-          ) : (
-            <EvidencePanel
-              plot={selectedPlot}
-              screen={selectedScreen}
-              screenMeta={selectedPlot ? screenMetaByPlotId[selectedPlot.id] : undefined}
-              onScreenUpdated={handleScreenUpdated}
-            />
-          )}
+            >
+              All ({plots.length})
+            </button>
+
+            {plots.map((plot) => {
+              const screen = screensByPlotId[plot.id];
+              const presentation = screen ? getStatusPresentation(screen) : null;
+              const isSelected = !drawMode && selectedPlotId === plot.id;
+              return (
+                <button
+                  key={plot.id}
+                  type="button"
+                  className={isSelected ? mapStyles.plotChipActive : mapStyles.plotChip}
+                  onClick={() => handleSelectPlot(plot.id)}
+                >
+                  {presentation && (
+                    <span
+                      className={mapStyles.statusDot}
+                      style={{ backgroundColor: presentation.mapHex }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{plot.id}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className={drawMode ? mapStyles.activeDrawToggle : mapStyles.drawToggle}
+            onClick={handleToggleDrawMode}
+          >
+            {drawMode ? 'Done drawing' : '+ Draw plot'}
+          </button>
         </div>
+
+        <MapView
+          plots={plots}
+          screensByPlotId={screensByPlotId}
+          selectedPlotId={selectedPlotId}
+          onSelectPlot={handleSelectPlot}
+          drawMode={drawMode}
+          draftCorners={draftCorners}
+          onAddCorner={handleAddCorner}
+        />
       </div>
+
+      <aside className={mapStyles.panelColumn} aria-label="Plot evidence inspector">
+        {drawMode ? (
+          <DrawPlotControls
+            corners={draftCorners}
+            onSetFirstCorner={handleSetFirstCorner}
+            onUndoCorner={() => setDraftCorners((prev) => prev.slice(0, -1))}
+            onClearCorners={() => setDraftCorners([])}
+            onPlotScreened={handlePlotScreened}
+            onCancel={() => {
+              setDrawMode(false);
+              setDraftCorners([]);
+            }}
+          />
+        ) : (
+          <EvidencePanel
+            plot={selectedPlot}
+            screen={selectedScreen}
+            screenMeta={selectedPlot ? screenMetaByPlotId[selectedPlot.id] : undefined}
+            onScreenUpdated={handleScreenUpdated}
+          />
+        )}
+      </aside>
     </div>
   );
 }

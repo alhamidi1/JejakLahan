@@ -222,20 +222,23 @@ export default function LotsPage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.headerCard}>
+      <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
-          <h1 className={styles.title}>Export Lots &amp; Yield Caps</h1>
+          <div>
+            <p className={styles.eyebrow}>Export Readiness &amp; Yield Caps</p>
+            <h1 className={styles.title}>Export Lots &amp; Deliveries</h1>
+          </div>
           <span className={styles.metaBadge}>demo data</span>
         </div>
         <p className={styles.lead}>
           A lot is READY only when every plot in the lot is screened green. JejakLahan validates
-          delivery yield caps and builds EU-shaped GeoJSON exports; the EU importer files the Due
-          Diligence Statement (DDS).
+          seasonal delivery yield caps and builds EU-shaped GeoJSON exports; the EU importer files
+          the Due Diligence Statement (DDS).
         </p>
-      </section>
+      </header>
 
       {loadError ? <div className={styles.feedbackErr}>{loadError}</div> : null}
-      {loading ? <p className={styles.lead}>Loading lots and delivery caps...</p> : null}
+      {loading ? <p className={styles.lead}>Loading lots and delivery caps…</p> : null}
 
       {exportFeedback ? (
         <div className={exportFeedback.ok ? styles.feedbackOk : styles.feedbackErr} role="status">
@@ -243,7 +246,7 @@ export default function LotsPage() {
         </div>
       ) : null}
 
-      <section aria-label="Export lots">
+      <section aria-label="Export lots" className={styles.section}>
         <h2 className={styles.sectionTitle}>Lot readiness</h2>
         <div className={styles.lotsGrid}>
           {evaluatedLots.map((evaluation) => {
@@ -258,7 +261,8 @@ export default function LotsPage() {
                     <p className={styles.lotName}>{evaluation.lot.name}</p>
                   </div>
                   <span className={isReady ? styles.badgeReady : styles.badgeBlocked}>
-                    {evaluation.status}
+                    <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
+                    <span>{evaluation.status}</span>
                   </span>
                 </div>
 
@@ -269,9 +273,13 @@ export default function LotsPage() {
 
                 <div className={styles.plotChips}>
                   {evaluation.lot.plotIds.map((pid) => (
-                    <span key={pid} className={styles.plotChip}>
+                    <Link
+                      key={pid}
+                      href={`/map?plot=${encodeURIComponent(pid)}`}
+                      className={styles.plotChip}
+                    >
                       {pid}
-                    </span>
+                    </Link>
                   ))}
                 </div>
 
@@ -289,7 +297,7 @@ export default function LotsPage() {
                               ? {
                                   color: presentation.colorHex,
                                   backgroundColor: presentation.bgHex,
-                                  borderColor: presentation.borderHex,
+                                  borderLeftColor: presentation.colorHex,
                                 }
                               : undefined
                           }
@@ -334,7 +342,7 @@ export default function LotsPage() {
                     disabled={exportingLotId === evaluation.lot.id}
                     onClick={() => handleExportEuFile(evaluation.lot.id)}
                   >
-                    {exportingLotId === evaluation.lot.id ? 'Exporting...' : 'Export EU file'}
+                    {exportingLotId === evaluation.lot.id ? 'Exporting…' : 'Export EU file'}
                   </button>
                   <Link
                     href={`/passport/${encodeURIComponent(evaluation.lot.id)}`}
@@ -349,13 +357,13 @@ export default function LotsPage() {
         </div>
       </section>
 
-      <section className={styles.sectionCard} aria-label="Plot delivery yield caps">
-        <div>
+      <section className={styles.section} aria-label="Plot delivery yield caps">
+        <div className={styles.yieldHeader}>
           <h2 className={styles.sectionTitle}>Deliveries &amp; yield-cap check</h2>
           <p className={styles.lead}>
             Each plot&rsquo;s seasonal yield cap is computed from its equal-area hectares (900
-            kg/ha). Submit a delivery below to test live yield-cap enforcement (e.g. 700 kg on P005
-            where 450 kg remains).
+            kg/ha). Submit a delivery below to test live yield-cap enforcement (e.g. 700 kg on
+            P005 where 450 kg remains).
           </p>
         </div>
 
@@ -394,7 +402,7 @@ export default function LotsPage() {
           </div>
 
           <button type="submit" className={styles.primaryBtn} disabled={submittingDelivery}>
-            {submittingDelivery ? 'Checking cap...' : 'Record delivery'}
+            {submittingDelivery ? 'Checking cap…' : 'Record delivery'}
           </button>
         </form>
 
@@ -407,15 +415,20 @@ export default function LotsPage() {
           </div>
         ) : null}
 
-        <div className={styles.tableWrap}>
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Plot delivery yield caps table"
+          className={styles.tableWrap}
+        >
           <table className={styles.table}>
             <thead>
               <tr>
                 <th>Plot</th>
-                <th>Area (ha)</th>
-                <th>Delivered (kg)</th>
-                <th>Yield cap (kg)</th>
-                <th>Remaining (kg)</th>
+                <th className={styles.numCol}>Area (ha)</th>
+                <th className={styles.numCol}>Delivered (kg)</th>
+                <th className={styles.numCol}>Yield cap (kg)</th>
+                <th className={styles.numCol}>Remaining (kg)</th>
                 <th>Cap utilization</th>
               </tr>
             </thead>
@@ -424,24 +437,35 @@ export default function LotsPage() {
                 const isNearCap = summary.utilizationPct >= 80;
                 return (
                   <tr key={summary.plotId} className={isNearCap ? styles.highlightRow : undefined}>
-                    <td>
-                      <strong className={styles.mono}>{summary.plotId}</strong> &mdash;{' '}
-                      {summary.plotName}
+                    <th scope="row" className={styles.plotRowHead}>
+                      <strong className={styles.mono}>{summary.plotId}</strong>{' '}
+                      <span className={styles.plotRowName}>&mdash; {summary.plotName}</span>
+                    </th>
+                    <td data-label="Area" className={styles.numCell}>
+                      {summary.areaHa.toFixed(2)}
                     </td>
-                    <td className={styles.mono}>{summary.areaHa.toFixed(2)}</td>
-                    <td className={styles.mono}>{summary.deliveredKg} kg</td>
-                    <td className={styles.mono}>{summary.capKg} kg</td>
-                    <td className={styles.mono}>
-                      <strong>{summary.remainingKg} kg remaining</strong>
+                    <td data-label="Delivered" className={styles.numCell}>
+                      {summary.deliveredKg} kg
                     </td>
-                    <td>
-                      <div className={styles.capBarTrack} aria-label={`${summary.utilizationPct}%`}>
+                    <td data-label="Yield cap" className={styles.numCell}>
+                      {summary.capKg} kg
+                    </td>
+                    <td data-label="Remaining" className={styles.numCell}>
+                      <strong>{summary.remainingKg} kg</strong>
+                    </td>
+                    <td data-label="Utilization">
+                      <div className={styles.utilCell}>
                         <div
-                          className={isNearCap ? styles.capBarFillWarn : styles.capBarFill}
-                          style={{ width: `${Math.min(100, summary.utilizationPct)}%` }}
-                        />
+                          className={styles.capBarTrack}
+                          aria-label={`${summary.utilizationPct}%`}
+                        >
+                          <div
+                            className={isNearCap ? styles.capBarFillWarn : styles.capBarFill}
+                            style={{ width: `${Math.min(100, summary.utilizationPct)}%` }}
+                          />
+                        </div>
+                        <span className={styles.mono}>{summary.utilizationPct}%</span>
                       </div>
-                      <span className={styles.mono}>{summary.utilizationPct}%</span>
                     </td>
                   </tr>
                 );

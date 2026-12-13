@@ -60,8 +60,9 @@ function buildPlotsFeatureCollection(
     type: 'FeatureCollection',
     features: plots.map((plot) => {
       const screen = screensByPlotId[plot.id];
-      const colorHex = screen ? getStatusPresentation(screen).colorHex : UNSCREENED_COLOR;
-      const badgeLabel = screen ? getStatusPresentation(screen).badgeLabel : 'Unscreened';
+      const presentation = screen ? getStatusPresentation(screen) : null;
+      const colorHex = presentation ? presentation.mapHex : UNSCREENED_COLOR;
+      const badgeLabel = presentation ? presentation.badgeLabel : 'Unscreened';
       return {
         type: 'Feature',
         id: plot.id,
@@ -146,6 +147,7 @@ export function MapView({
     if (!container) return;
 
     let mapInstance: MapLibreMap | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     async function initMap() {
       const maplibre = await import('maplibre-gl');
@@ -186,7 +188,14 @@ export function MapView({
         attributionControl: false,
       });
 
-      mapInstance.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+      mapInstance.addControl(new maplibre.NavigationControl({ showCompass: false }), 'bottom-right');
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          mapInstance?.resize();
+        });
+        resizeObserver.observe(container);
+      }
 
       mapInstance.on('load', () => {
         if (!mapInstance || cancelled) return;
@@ -206,7 +215,7 @@ export function MapView({
           source: 'plots-source',
           paint: {
             'fill-color': ['get', 'colorHex'],
-            'fill-opacity': ['case', ['boolean', ['get', 'selected'], false], 0.5, 0.34],
+            'fill-opacity': ['case', ['boolean', ['get', 'selected'], false], 0.48, 0.34],
           },
         });
 
@@ -237,7 +246,7 @@ export function MapView({
           filter: ['==', ['get', 'kind'], 'polygon'],
           paint: {
             'fill-color': '#38bdf8',
-            'fill-opacity': 0.25,
+            'fill-opacity': 0.28,
           },
         });
 
@@ -261,7 +270,7 @@ export function MapView({
           paint: {
             'circle-radius': 6,
             'circle-color': '#ffffff',
-            'circle-stroke-color': '#1f5c3a',
+            'circle-stroke-color': '#1b4d33',
             'circle-stroke-width': 2.5,
           },
         });
@@ -309,6 +318,7 @@ export function MapView({
     return () => {
       cancelled = true;
       setMapReady(false);
+      resizeObserver?.disconnect();
       if (mapInstance) {
         mapInstance.remove();
       }
@@ -379,23 +389,25 @@ export function MapView({
 
   return (
     <div className={styles.mapFrame}>
-      <div className={styles.topOverlay}>
-        <span className={styles.demoBadge}>demo data</span>
-        <span className={styles.modeChip}>
-          {drawMode
-            ? 'Draw mode: tap map to place corners'
-            : `Showing ${plots.length} plots · zoom ${selectedPlotId ? `${PLOT_ZOOM.min}–${PLOT_ZOOM.max}` : `${DASHBOARD_ZOOM.min}–${DASHBOARD_ZOOM.max}`}`}
-        </span>
-      </div>
-
       <div
         ref={containerRef}
         className={styles.mapCanvas}
         aria-label="Satellite map of smallholder coffee plots"
       />
 
-      <div className={styles.attributionBar} data-testid="esri-attribution">
-        {ESRI_ATTRIBUTION}
+      <div className={styles.bottomHud}>
+        <div className={styles.statusOverlay}>
+          <span className={styles.demoBadge}>demo data</span>
+          <span className={styles.modeChip}>
+            {drawMode
+              ? 'Tap map to add corners'
+              : `${plots.length} plots · z${selectedPlotId ? `${PLOT_ZOOM.min}–${PLOT_ZOOM.max}` : `${DASHBOARD_ZOOM.min}–${DASHBOARD_ZOOM.max}`}`}
+          </span>
+        </div>
+
+        <div className={styles.attributionBar} data-testid="esri-attribution">
+          {ESRI_ATTRIBUTION}
+        </div>
       </div>
     </div>
   );
