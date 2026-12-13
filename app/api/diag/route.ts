@@ -1,16 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getEnvStatus } from '@/lib/env';
+import { DiagResponseSchema, stripConfidence } from '@/lib/schemas';
+import { getDiagReport } from '@/lib/sources/diag';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const env = getEnvStatus();
-
-  return NextResponse.json({
-    ok: env.missing.length === 0,
-    mode: env.mode,
-    missing: env.missing,
-    missingSources: env.missingSources,
-    checkedAt: new Date().toISOString(),
-  });
+  const report = await getDiagReport();
+  const validated = DiagResponseSchema.parse(stripConfidence(report));
+  return NextResponse.json(validated, { status: 200 });
 }
