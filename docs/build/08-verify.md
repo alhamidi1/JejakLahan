@@ -69,7 +69,9 @@ Status: `BLOCKED (awaiting T22 HTTPS deployment & physical demo phones from Open
 
 ## Timed rehearsals (T24)
 
+Status: `BLOCKED (awaiting T23 device rehearsal)`
+
 | Run | Device | Total duration | Step that ran long | Notes | Pass (< 5:00) |
 | --- | --- | --- | --- | --- | --- |
-| Rehearsal 1 | | | | | |
-| Rehearsal 2 (phone only) | | | | | |
+| Rehearsal 1 | `[pending T23]` | BLOCKED | — | Awaiting T23 device rehearsal & printed booth QR | BLOCKED |
+| Rehearsal 2 (phone only) | `[pending T23]` | BLOCKED | — | Awaiting T23 device rehearsal & printed booth QR | BLOCKED |
