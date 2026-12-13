@@ -1,0 +1,32 @@
+{
+  "name": "jejaklahan",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "verify": "node scripts/verify.mjs",
+    "verify:rules": "npx vitest run lib/rules",
+    "verify:api": "npx vitest run app/api/screen/screen.test.ts"
+  },
+  "dependencies": {
+    "@google/genai": "3.9.0",
+    "@upstash/redis": "1.41.1",
+    "maplibre-gl": "6.22.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
