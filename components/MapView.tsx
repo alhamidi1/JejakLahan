@@ -5,7 +5,7 @@ import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getStatusPresentation } from '@/lib/format/status';
 import { roundCoord } from '@/lib/geo/area';
-import { computePlotsBounds, getGeometryCentroid } from '@/lib/geo/bounds';
+import { computePlotsBounds, getGeometryCentroid, type LngLatBoundsTuple } from '@/lib/geo/bounds';
 import type { GeoJsonGeometry, Plot, ScreenResult } from '@/lib/rules/types';
 import {
   DASHBOARD_ZOOM,
@@ -31,6 +31,20 @@ export interface MapViewProps {
 const DEFAULT_CENTER: [number, number] = [104.22, -5.08];
 const UNSCREENED_COLOR = '#6c776e';
 const ALL_PLOTS_FIT_PADDING = { top: 76, right: 44, bottom: 56, left: 44 };
+const SELECTED_PLOT_MAX_ZOOM = 16;
+const SELECTED_PLOT_FALLBACK_ZOOM = 15.5;
+const SELECTED_PLOT_FIT_PADDING_DESKTOP = { top: 88, right: 64, bottom: 72, left: 64 };
+const SELECTED_PLOT_FIT_PADDING_MOBILE = { top: 48, right: 44, bottom: 64, left: 44 };
+
+function getSelectedPlotPadding() {
+  return typeof window !== 'undefined' && window.innerWidth < 900
+    ? SELECTED_PLOT_FIT_PADDING_MOBILE
+    : SELECTED_PLOT_FIT_PADDING_DESKTOP;
+}
+
+function hasNonZeroSpan(bounds: LngLatBoundsTuple): boolean {
+  return bounds[0][0] < bounds[1][0] || bounds[0][1] < bounds[1][1];
+}
 
 function buildPlotsFeatureCollection(
   plots: Plot[],
@@ -144,6 +158,7 @@ export function MapView({
         initialZoomToSelectedRef.current && initialSelectedRef.current
           ? initialPlotsRef.current.find((p) => p.id === initialSelectedRef.current)
           : undefined;
+      const startPlotBounds = startPlot ? computePlotsBounds([startPlot]) : null;
       const initialBounds = computePlotsBounds(initialPlotsRef.current);
 
       mapInstance = new maplibre.Map({
@@ -168,10 +183,18 @@ export function MapView({
           ],
         },
         ...(startPlot
-          ? {
-              center: getGeometryCentroid(startPlot.geometry),
-              zoom: PLOT_ZOOM.default,
-            }
+          ? startPlotBounds && hasNonZeroSpan(startPlotBounds)
+            ? {
+                bounds: startPlotBounds,
+                fitBoundsOptions: {
+                  padding: getSelectedPlotPadding(),
+                  maxZoom: SELECTED_PLOT_MAX_ZOOM,
+                },
+              }
+            : {
+                center: getGeometryCentroid(startPlot.geometry),
+                zoom: SELECTED_PLOT_FALLBACK_ZOOM,
+              }
           : initialBounds
             ? {
                 bounds: initialBounds,
@@ -309,7 +332,13 @@ export function MapView({
           }
         });
 
-        if (!startPlot && initialBounds) {
+        if (startPlot && startPlotBounds && hasNonZeroSpan(startPlotBounds)) {
+          mapInstance.fitBounds(startPlotBounds, {
+            padding: getSelectedPlotPadding(),
+            maxZoom: SELECTED_PLOT_MAX_ZOOM,
+            duration: 0,
+          });
+        } else if (!startPlot && initialBounds) {
           mapInstance.fitBounds(initialBounds, {
             padding: ALL_PLOTS_FIT_PADDING,
             maxZoom: DASHBOARD_ZOOM.max,
@@ -368,11 +397,20 @@ export function MapView({
     if (selectedPlotId && zoomToSelected) {
       const target = plots.find((p) => p.id === selectedPlotId);
       if (target) {
-        map.flyTo({
-          center: getGeometryCentroid(target.geometry),
-          zoom: PLOT_ZOOM.default,
-          essential: true,
-        });
+        const plotBounds = computePlotsBounds([target]);
+        if (plotBounds && hasNonZeroSpan(plotBounds)) {
+          map.fitBounds(plotBounds, {
+            padding: getSelectedPlotPadding(),
+            maxZoom: SELECTED_PLOT_MAX_ZOOM,
+            essential: true,
+          });
+        } else {
+          map.flyTo({
+            center: getGeometryCentroid(target.geometry),
+            zoom: SELECTED_PLOT_FALLBACK_ZOOM,
+            essential: true,
+          });
+        }
       }
     } else if (!selectedPlotId && allPlotsBounds) {
       map.fitBounds(allPlotsBounds, {
@@ -390,7 +428,7 @@ export function MapView({
     if (draftCorners.length === 1) {
       map.flyTo({
         center: draftCorners[0],
-        zoom: PLOT_ZOOM.min,
+        zoom: Math.min(PLOT_ZOOM.min, SELECTED_PLOT_MAX_ZOOM),
         essential: true,
       });
     }
