@@ -14,6 +14,7 @@ interface AssistApiResponse {
   mode: 'live' | 'cached';
   checkedAt: string;
   unavailable?: boolean;
+  unavailableReason?: string;
 }
 
 const DEFAULT_PREPARED_QUESTIONS: readonly string[] = [
@@ -179,6 +180,12 @@ export default function AssistPage() {
                 <span className={styles.metaTag}>model unavailable</span>
               ) : null}
             </footer>
+            {response.unavailable && response.unavailableReason ? (
+              <p className={styles.unavailableNote} role="status">
+                The AI assistant is offline ({response.unavailableReason}), so this answer comes from
+                the saved records. Details: /api/diag
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

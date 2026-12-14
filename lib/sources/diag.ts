@@ -10,6 +10,7 @@ import {
   todayUtcDate,
 } from './cache';
 import { GFW_BASE_URL, GFW_DATASETS } from './gfw';
+import { probeGemini, type GeminiProbeResult } from './gemini';
 
 export interface DiagOptions {
   fetchImpl?: typeof fetch;
@@ -188,7 +189,29 @@ function shouldProbeUpstream(options: DiagOptions): boolean {
   return typeof globalThis.fetch === 'function' && 'mock' in globalThis.fetch;
 }
 
-export async function getDiagReport(
+const AI_PROBE_TTL_MS = 10 * 60 * 1000;
+let aiProbeMemo: { at: number; keyTail: string; result: GeminiProbeResult } | null = null;
+
+/** Live Gemini check, memoised for 10 minutes so refreshing /api/diag does not spend tokens. */
+async function getAiStatus(options: DiagOptions): Promise<GeminiProbeResult | undefined> {
+  // Unit tests never call the real Gemini API.
+  if (process.env.VITEST) return undefined;
+  const key = (process.env.GEMINI_API_KEY ?? '').trim();
+  const keyTail = key.slice(-6);
+  if (!options.bypassCache && aiProbeMemo && aiProbeMemo.keyTail === keyTail && Date.now() - aiProbeMemo.at < AI_PROBE_TTL_MS) {
+    return aiProbeMemo.result;
+  }
+  const result = await probeGemini();
+  aiProbeMemo = { at: Date.now(), keyTail, result };
+  return result;
+}
+
+export async function getDiagReport(options: DiagOptions = {}): Promise<DiagResponse> {
+  const [report, ai] = await Promise.all([getSatelliteDiag(options), getAiStatus(options)]);
+  return ai ? { ...report, ai } : report;
+}
+
+async function getSatelliteDiag(
   options: DiagOptions = {}
 ): Promise<DiagResponse> {
   const env = getEnvStatus();

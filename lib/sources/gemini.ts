@@ -7,6 +7,98 @@ import { PHOTO_CLASSES, type ErrorKind, type PhotoClass, type PhotoData } from '
 
 export const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
 export const GEMINI_FALLBACK_MODEL = 'gemini-4-neon';
+/** Last resort: Google's recommended Flash model for new keys (docs/build/04-sources.md §4.4). */
+export const GEMINI_SAFETY_MODEL = 'gemini-3.8-flash';
+
+/** Why a Gemini call failed, in terms a teammate can act on. */
+export type GeminiFailure =
+  | 'missing_key'
+  | 'auth'
+  | 'quota'
+  | 'model_unavailable'
+  | 'timeout'
+  | 'network'
+  | 'empty'
+  | 'error';
+
+export const GEMINI_FAILURE_TEXT: Record<GeminiFailure, string> = {
+  missing_key: 'GEMINI_API_KEY is not set on the server',
+  auth: 'the Gemini API key was rejected (invalid, restricted or disabled)',
+  quota: 'the Gemini key has no quota left for this model (rate limit or free-tier limit)',
+  model_unavailable: 'this model is not available on this key',
+  timeout: 'Gemini did not answer in time',
+  network: 'the server could not reach Gemini (network or firewall)',
+  empty: 'Gemini returned an empty answer',
+  error: 'Gemini returned an unexpected error',
+};
+
+export interface GeminiAttempt {
+  model: string;
+  failure: GeminiFailure;
+  detail: string;
+}
+
+/**
+ * Ordered, de-duplicated model chain. GEMINI_MODEL and GEMINI_FALLBACK_MODEL (server env)
+ * override the first two entries so a teammate can switch models in Vercel without a code change.
+ */
+export function getModelChain(): string[] {
+  const primary = process.env.GEMINI_MODEL?.trim() || GEMINI_PRIMARY_MODEL;
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim() || GEMINI_FALLBACK_MODEL;
+  const chain = [primary, fallback, GEMINI_SAFETY_MODEL].filter((m) => /^[a-z0-9][a-z0-9.\-]*$/i.test(m));
+  return [...new Set(chain)];
+}
+
+/** Map an SDK/HTTP error to an actionable failure class. */
+export function classifyGeminiFailure(err: unknown): GeminiFailure {
+  const e = err as { status?: number; code?: number; message?: string } | undefined;
+  const status = Number(e?.status ?? e?.code ?? NaN);
+  const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
+  if (status === 401 || status === 403 || /api key not valid|api_key_invalid|permission_denied|permission denied|unauthenticated|has been denied access/.test(msg)) {
+    return 'auth';
+  }
+  if (status === 429 || /resource_exhausted|quota|rate limit|limit: 0|too many requests/.test(msg)) {
+    return 'quota';
+  }
+  if (status === 404 || /not_found|not found|no longer available|is not supported|unknown model|invalid model/.test(msg)) {
+    return 'model_unavailable';
+  }
+  if (/timeout|timed out|abort|deadline/.test(msg)) {
+    return 'timeout';
+  }
+  if (/fetch failed|enotfound|econnrefused|econnreset|network|socket hang up|unable to make request/.test(msg)) {
+    return 'network';
+  }
+  if (/empty model response/.test(msg)) {
+    return 'empty';
+  }
+  return 'error';
+}
+
+function failureToErrorKind(f: GeminiFailure): ErrorKind {
+  if (f === 'quota') return 'rate_limit';
+  if (f === 'timeout') return 'timeout';
+  if (f === 'empty') return 'empty';
+  if (f === 'missing_key') return 'missing_key';
+  return 'error';
+}
+
+/** Remembers the model that last answered so later calls do not retry models known to fail. */
+let lastWorkingModel: string | null = null;
+export function resetGeminiModelMemoryForTests(): void {
+  lastWorkingModel = null;
+}
+
+export class GeminiChainError extends Error {
+  attempts: GeminiAttempt[];
+  failure: GeminiFailure;
+  constructor(attempts: GeminiAttempt[]) {
+    const last = attempts[attempts.length - 1];
+    super(last ? `${last.model}: ${GEMINI_FAILURE_TEXT[last.failure]}` : 'No Gemini model configured');
+    this.attempts = attempts;
+    this.failure = last ? last.failure : 'error';
+  }
+}
 export const PHOTO_MAX_AGE_DAYS = 30;
 export const ASSIST_REFUSAL_MESSAGE =
   'I cannot answer that from the available screening and lot records.';
@@ -40,6 +132,8 @@ export interface ClassifyPhotoResult {
   modelUsed: string | null;
   fallbackUsed: boolean;
   errorKind?: ErrorKind;
+  failure?: GeminiFailure;
+  attempts?: GeminiAttempt[];
 }
 
 export interface AssistGeminiResult {
@@ -49,6 +143,8 @@ export interface AssistGeminiResult {
   fallbackUsed: boolean;
   errorKind?: ErrorKind;
   message?: string;
+  failure?: GeminiFailure;
+  attempts?: GeminiAttempt[];
 }
 
 function assertServerOnly(): void {
@@ -151,17 +247,6 @@ export function parseAndValidatePhotoResponse(
   };
 }
 
-function classifyGeminiError(err: unknown): ErrorKind {
-  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
-  if (msg.includes('429') || msg.includes('rate') || msg.includes('quota')) {
-    return 'rate_limit';
-  }
-  if (msg.includes('timeout') || msg.includes('abort')) {
-    return 'timeout';
-  }
-  return 'error';
-}
-
 function getClient(injected?: GoogleGenAI): GoogleGenAI | null {
   if (injected) return injected;
   const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
@@ -172,28 +257,30 @@ function getClient(injected?: GoogleGenAI): GoogleGenAI | null {
 async function runWithModelFallback(
   client: GoogleGenAI,
   invoke: (model: string) => Promise<string | undefined>
-): Promise<{ text: string; modelUsed: string; fallbackUsed: boolean }> {
-  try {
-    const primaryText = await invoke(GEMINI_PRIMARY_MODEL);
-    if (!primaryText || primaryText.trim().length === 0) {
-      throw new Error('Empty model response from primary model');
+): Promise<{ text: string; modelUsed: string; fallbackUsed: boolean; attempts: GeminiAttempt[] }> {
+  const chain = getModelChain();
+  const ordered =
+    lastWorkingModel && chain.includes(lastWorkingModel)
+      ? [lastWorkingModel, ...chain.filter((m) => m !== lastWorkingModel)]
+      : chain;
+  const attempts: GeminiAttempt[] = [];
+  for (const model of ordered) {
+    try {
+      const text = await invoke(model);
+      if (!text || text.trim().length === 0) {
+        throw new Error(`Empty model response from ${model}`);
+      }
+      lastWorkingModel = model;
+      return { text, modelUsed: model, fallbackUsed: model !== chain[0], attempts };
+    } catch (err) {
+      const failure = classifyGeminiFailure(err);
+      attempts.push({ model, failure, detail: (err instanceof Error ? err.message : String(err)).slice(0, 300) });
+      if (lastWorkingModel === model) lastWorkingModel = null;
+      // A rejected key fails the same way on every model: stop instead of burning calls.
+      if (failure === 'auth') break;
     }
-    return {
-      text: primaryText,
-      modelUsed: GEMINI_PRIMARY_MODEL,
-      fallbackUsed: false,
-    };
-  } catch {
-    const fallbackText = await invoke(GEMINI_FALLBACK_MODEL);
-    if (!fallbackText || fallbackText.trim().length === 0) {
-      throw new Error('Empty model response from fallback model');
-    }
-    return {
-      text: fallbackText,
-      modelUsed: GEMINI_FALLBACK_MODEL,
-      fallbackUsed: true,
-    };
   }
+  throw new GeminiChainError(attempts);
 }
 
 const PHOTO_CLASSIFICATION_PROMPT = `Classify this field photo into exactly one of:
@@ -289,13 +376,17 @@ export async function classifyFieldPhoto(params: {
       fallbackUsed,
     };
   } catch (err) {
+    const failure = err instanceof GeminiChainError ? err.failure : classifyGeminiFailure(err);
+    console.error('[Gemini] photo check failed:', err instanceof Error ? err.message : err);
     return {
       ok: false,
       attached: false,
       message: 'photo check unavailable',
       modelUsed: null,
       fallbackUsed: true,
-      errorKind: classifyGeminiError(err),
+      errorKind: failureToErrorKind(failure),
+      failure,
+      attempts: err instanceof GeminiChainError ? err.attempts : undefined,
     };
   }
 }
@@ -324,6 +415,7 @@ export async function askAssistantWithGemini(params: {
       fallbackUsed: false,
       errorKind: 'missing_key',
       message: 'Gemini API key is not configured',
+      failure: 'missing_key',
     };
   }
 
@@ -350,13 +442,53 @@ export async function askAssistantWithGemini(params: {
       fallbackUsed,
     });
   } catch (err) {
+    const failure = err instanceof GeminiChainError ? err.failure : classifyGeminiFailure(err);
+    console.error('[Gemini] assistant failed:', err instanceof Error ? err.message : err);
     return {
       ok: false,
       answer: null,
       modelUsed: null,
       fallbackUsed: true,
-      errorKind: classifyGeminiError(err),
-      message: 'Gemini assistant unavailable',
+      errorKind: failureToErrorKind(failure),
+      message: `Gemini assistant unavailable: ${GEMINI_FAILURE_TEXT[failure]}`,
+      failure,
+      attempts: err instanceof GeminiChainError ? err.attempts : undefined,
     };
+  }
+}
+
+
+export interface GeminiProbeResult {
+  ok: boolean;
+  model: string | null;
+  chain: string[];
+  failure?: GeminiFailure;
+  reason?: string;
+  attempts: GeminiAttempt[];
+  checkedAt: string;
+}
+
+/**
+ * Live check for /api/diag: sends one tiny prompt down the model chain and reports which model
+ * answered or exactly why none did. Costs a few tokens; diag caches the result.
+ */
+export async function probeGemini(client?: GoogleGenAI): Promise<GeminiProbeResult> {
+  assertServerOnly();
+  const checkedAt = new Date().toISOString();
+  const chain = getModelChain();
+  const c = getClient(client);
+  if (!c) {
+    return { ok: false, model: null, chain, failure: 'missing_key', reason: GEMINI_FAILURE_TEXT.missing_key, attempts: [], checkedAt };
+  }
+  try {
+    const { modelUsed, attempts } = await runWithModelFallback(c, async (model) => {
+      const interaction = await c.interactions.create({ model, store: false, input: 'Reply with the single word: ok' });
+      return interaction.output_text;
+    });
+    return { ok: true, model: modelUsed, chain, attempts, checkedAt };
+  } catch (err) {
+    const attempts = err instanceof GeminiChainError ? err.attempts : [];
+    const failure = err instanceof GeminiChainError ? err.failure : classifyGeminiFailure(err);
+    return { ok: false, model: null, chain, failure, reason: GEMINI_FAILURE_TEXT[failure], attempts, checkedAt };
   }
 }
