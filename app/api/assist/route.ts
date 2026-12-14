@@ -76,10 +76,10 @@ export async function POST(request: Request) {
 
   const preparedAnswer = answerPreparedQuestion(req.question, context);
 
-  // The assistant answers only from our own records and every number is checked, so it can run
-  // live whenever a Gemini key exists, even while satellite screening uses saved results (cached mode).
-  // Only an explicit `mode: 'cached'` in the request keeps it on prepared answers.
-  const assistantLive = req.mode !== 'cached' && env.hasGemini;
+  // Prepared questions stay instant & zero-quota unless live mode is explicitly requested.
+  // Custom in-scope questions run live via Gemini whenever a key exists, even in cached mode.
+  const assistantLive =
+    req.mode !== 'cached' && env.hasGemini && (preparedAnswer === null || req.mode === 'live');
   let unavailableReason: string | undefined;
 
   if (assistantLive) {

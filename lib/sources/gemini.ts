@@ -5,10 +5,10 @@ import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { PHOTO_CLASSES, type ErrorKind, type PhotoClass, type PhotoData } from '@/lib/rules/types';
 
-export const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
-export const GEMINI_FALLBACK_MODEL = 'gemini-4-neon';
-/** Last resort: Google's recommended Flash model for new keys (docs/build/04-sources.md §4.4). */
-export const GEMINI_SAFETY_MODEL = 'gemini-3.8-flash';
+export const GEMINI_PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+/** Last resort fallback model in the chain. */
+export const GEMINI_SAFETY_MODEL = 'gemini-4-hydrogen';
 
 /** Why a Gemini call failed, in terms a teammate can act on. */
 export type GeminiFailure =
@@ -60,7 +60,13 @@ export function classifyGeminiFailure(err: unknown): GeminiFailure {
   if (status === 429 || /resource_exhausted|quota|rate limit|limit: 0|too many requests/.test(msg)) {
     return 'quota';
   }
-  if (status === 404 || /not_found|not found|no longer available|is not supported|unknown model|invalid model/.test(msg)) {
+  if (
+    status === 404 ||
+    status === 503 ||
+    /not_found|not found|no longer available|is not supported|unknown model|invalid model|service_unavailable|high demand/.test(
+      msg
+    )
+  ) {
     return 'model_unavailable';
   }
   if (/timeout|timed out|abort|deadline/.test(msg)) {

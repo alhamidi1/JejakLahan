@@ -40,16 +40,16 @@ afterEach(() => {
 });
 
 describe('Gemini model chain', () => {
-  it('defaults to hydrogen, then neon, then the safety Flash model', () => {
+  it('defaults to 3.5-flash-lite, then 3.1-flash-lite, then the safety model', () => {
     delete process.env.GEMINI_MODEL;
     delete process.env.GEMINI_FALLBACK_MODEL;
     expect(getModelChain()).toEqual([GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL]);
   });
 
   it('lets the server env override the first two models without duplicates', () => {
-    process.env.GEMINI_MODEL = 'gemini-3.8-flash';
-    process.env.GEMINI_FALLBACK_MODEL = 'gemini-4-neon';
-    expect(getModelChain()).toEqual(['gemini-3.8-flash', 'gemini-4-neon']);
+    process.env.GEMINI_MODEL = GEMINI_SAFETY_MODEL;
+    process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.8-flash';
+    expect(getModelChain()).toEqual([GEMINI_SAFETY_MODEL, 'gemini-3.8-flash']);
   });
 
   it('classifies failures into actionable reasons', () => {
@@ -58,6 +58,11 @@ describe('Gemini model chain', () => {
     expect(classifyGeminiFailure(new Error('RESOURCE_EXHAUSTED: quota exceeded, limit: 0'))).toBe('quota');
     expect(classifyGeminiFailure(new Error('This model models/x is no longer available to new users'))).toBe('model_unavailable');
     expect(classifyGeminiFailure(Object.assign(new Error('nope'), { status: 404 }))).toBe('model_unavailable');
+    expect(
+      classifyGeminiFailure(
+        Object.assign(new Error('service_unavailable: experiencing high demand'), { status: 503 })
+      )
+    ).toBe('model_unavailable');
     expect(classifyGeminiFailure(new Error('request timed out'))).toBe('timeout');
     expect(classifyGeminiFailure(new Error('Unable to make request: TypeError: fetch failed'))).toBe('network');
   });

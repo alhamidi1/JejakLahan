@@ -11,9 +11,9 @@ Configure secrets on the server only (never add a `NEXT_PUBLIC_` prefix to any s
 | Variable | Scope | Purpose |
 | --- | --- | --- |
 | `GFW_API_KEY` | server | Global Nature Watch Data API key (`x-api-key`) |
-| `GEMINI_API_KEY` | server | Gemini API key (`@google/genai`, `gemini-4-hydrogen` / fallback `gemini-4-neon`) |
-| `GEMINI_MODEL` | server | Optional. Overrides the first model in the chain (default `gemini-4-hydrogen`) |
-| `GEMINI_FALLBACK_MODEL` | server | Optional. Overrides the second model (default `gemini-4-neon`); `gemini-3.8-flash` is always tried last |
+| `GEMINI_API_KEY` | server | Gemini API key (`@google/genai`, `gemini-3.5-flash-lite` / fallback `gemini-3.1-flash-lite`) |
+| `GEMINI_MODEL` | server | Optional. Overrides the first model in the chain (default `gemini-3.5-flash-lite`) |
+| `GEMINI_FALLBACK_MODEL` | server | Optional. Overrides the second model (default `gemini-3.1-flash-lite`); `gemini-4-hydrogen` is always tried last |
 | `UPSTASH_REDIS_REST_URL` | server | Upstash Redis REST endpoint (`jl:` keys, 24 h screening cache) |
 | `UPSTASH_REDIS_REST_TOKEN` | server | Upstash Redis REST token |
 | `NEXT_PUBLIC_APP_URL` | public | Absolute HTTPS origin for QR links and lot passport URLs |
@@ -29,7 +29,7 @@ npm run dev
 
 ### Checking the AI on a deployment
 
-Open `/api/diag`. The `ai` block sends one tiny prompt through the model chain and shows which model answered, or exactly why none did (`missing_key`, `auth`, `quota`, `model_unavailable`, `timeout`, `network`), with every attempt. The result is kept for 10 minutes. The assistant runs live whenever `GEMINI_API_KEY` is set, even when satellite screening uses saved results (`DEMO_MODE=cached`); if Gemini fails, the answer falls back to the saved records and the page says why.
+Open `/api/diag`. The `ai` block sends one tiny prompt through the model chain and shows which model answered, or exactly why none did (`missing_key`, `auth`, `quota`, `model_unavailable`, `timeout`, `network`), with every attempt. The result is kept for 10 minutes. The 5 prepared assistant buttons stay instant and zero-quota from saved records, while custom in-scope questions run live via Gemini whenever `GEMINI_API_KEY` is set (even when `DEMO_MODE=cached`); if Gemini fails, the page falls back cleanly and says why.
 
 Run the full verification gate before every commit or deployment:
 
