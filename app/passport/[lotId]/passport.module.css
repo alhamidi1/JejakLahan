@@ -84,6 +84,22 @@
   color: var(--text-secondary);
 }
 
+.introCopy {
+  margin: 0.35rem 0 0;
+  max-width: 56ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.glossLine {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
 .summarySplit {
   padding: var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--border-subtle);

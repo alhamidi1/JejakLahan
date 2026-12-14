@@ -19,6 +19,14 @@ import type { AlertRow, Delivery, SbtnCited } from '@/lib/rules/types';
 import { stripConfidence } from '@/lib/schemas';
 
 export const PREPARED_QUESTIONS = [
+  'How many plots are ready, need a check, or are blocked?',
+  'Why is plot P003 blocked?',
+  'Why does plot P002 need a check, and what would clear it?',
+  "Which shipment can leave, which cannot, and how much of P005's season limit is left?",
+  'Can a new field photo prove what the plot looked like in 2020, or clear a blocked plot?',
+] as const;
+
+const LEGACY_PREPARED_QUESTIONS = [
   'How many plots are green, yellow, and red across the screened records?',
   'Why is plot P003 blocked as red?',
   'Why is plot P002 yellow and what is needed to clear it?',
@@ -188,7 +196,10 @@ export function answerPreparedQuestion(
   const norm = normalizeQuestion(question);
 
   // Q1: counts & statuses
-  if (norm === normalizeQuestion(PREPARED_QUESTIONS[0])) {
+  if (
+    norm === normalizeQuestion(PREPARED_QUESTIONS[0]) ||
+    norm === normalizeQuestion(LEGACY_PREPARED_QUESTIONS[0])
+  ) {
     const greenIds = context.plots
       .filter((p) => context.screens[p.id]?.status === 'green')
       .map((p) => p.id);
@@ -203,7 +214,10 @@ export function answerPreparedQuestion(
   }
 
   // Q2: P003 red deforestation
-  if (norm === normalizeQuestion(PREPARED_QUESTIONS[1])) {
+  if (
+    norm === normalizeQuestion(PREPARED_QUESTIONS[1]) ||
+    norm === normalizeQuestion(LEGACY_PREPARED_QUESTIONS[1])
+  ) {
     const p003 = context.screens.P003;
     const r1 = p003?.hits.find((h) => h.rule === 'R1');
     if (!p003 || !r1) return null;
@@ -212,7 +226,10 @@ export function answerPreparedQuestion(
   }
 
   // Q3: P002 yellow legal/alert
-  if (norm === normalizeQuestion(PREPARED_QUESTIONS[2])) {
+  if (
+    norm === normalizeQuestion(PREPARED_QUESTIONS[2]) ||
+    norm === normalizeQuestion(LEGACY_PREPARED_QUESTIONS[2])
+  ) {
     const p002 = context.screens.P002;
     const r3 = p002?.hits.find((h) => h.rule === 'R3');
     const r4 = p002?.hits.find((h) => h.rule === 'R4');
@@ -222,7 +239,10 @@ export function answerPreparedQuestion(
   }
 
   // Q4: LOT-DEMO-A/B & P005 yield cap
-  if (norm === normalizeQuestion(PREPARED_QUESTIONS[3])) {
+  if (
+    norm === normalizeQuestion(PREPARED_QUESTIONS[3]) ||
+    norm === normalizeQuestion(LEGACY_PREPARED_QUESTIONS[3])
+  ) {
     const lotA = context.lots.find((l) => l.lot.id === 'LOT-DEMO-A');
     const lotB = context.lots.find((l) => l.lot.id === 'LOT-DEMO-B');
     const p005 = context.plotSummaries.find((s) => s.plotId === 'P005');
@@ -231,7 +251,10 @@ export function answerPreparedQuestion(
   }
 
   // Q5: photo / 2020 baseline rule
-  if (norm === normalizeQuestion(PREPARED_QUESTIONS[4])) {
+  if (
+    norm === normalizeQuestion(PREPARED_QUESTIONS[4]) ||
+    norm === normalizeQuestion(LEGACY_PREPARED_QUESTIONS[4])
+  ) {
     return `No. A ${context.ruleFacts.currentPhotoYear} field photo records present land use only (captured within ${context.ruleFacts.photoMaxAgeDays} days of upload) and says nothing about the ${context.ruleFacts.cutoffYear} forest baseline. It can clear R4 only when R1 and R2 found no post-${context.ruleFacts.cutoffYear} loss, and it never clears R1, R2, or R3 or turns a red plot green.`;
   }
 
@@ -270,6 +293,9 @@ const IN_SCOPE_DOMAIN_PATTERNS = [
   /\byellow\b/i,
   /\bred\b/i,
   /\br[1-5]\b/i,
+  /\bshipment(?:s)?\b/i,
+  /\bseason\s+limit\b/i,
+  /\bvolume\s+limit\b/i,
   /\balert(?:s)?\b/i,
   /\bphoto\b/i,
   /\byield\b/i,

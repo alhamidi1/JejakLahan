@@ -75,14 +75,26 @@ export default async function PassportPage({ params }: PassportPageProps) {
           <div className={styles.topTags}>
             <span className={isReady ? styles.lotStateReady : styles.lotStateBlocked}>
               <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
-              <span>{evaluation.status}</span>
+              <span>{isReady ? 'Ready to export' : 'Blocked'}</span>
             </span>
-            <span className={styles.metaBadge}>demo data</span>
-            <span className={styles.metaBadge}>{fingerprint.flagLabel}</span>
+            <span className={styles.metaBadge}>Demo data</span>
+            <span className={styles.metaBadge}>
+              {fingerprint.flagLabel === 'unchanged'
+                ? 'unchanged since the last check'
+                : fingerprint.flagLabel}
+            </span>
           </div>
 
           <h1 className={styles.title}>{evidence.lotId}</h1>
           <p className={styles.subtitle}>{evidence.lotName}</p>
+          <p className={styles.introCopy}>
+            This is the evidence page for one coffee shipment. It shows that{' '}
+            {isReady
+              ? 'every plot in the shipment is ready'
+              : 'at least one plot in this shipment is blocked'}{' '}
+            under the EU Deforestation Regulation (EUDR), which applies from 30 December 2026.{' '}
+            {isReady ? 'Send this link to your EU buyer.' : 'Resolve the blocked plot before exporting.'}
+          </p>
         </header>
 
         <section className={styles.summarySplit} aria-label="Lot summary and QR verification">
@@ -92,18 +104,26 @@ export default async function PassportPage({ params }: PassportPageProps) {
               <dd>{evidence.buyerLabel}</dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>Screening mode</dt>
-              <dd className={styles.mono}>{env.mode}</dd>
-            </div>
-            <div className={styles.kvRow}>
-              <dt>Plots in lot</dt>
-              <dd>
-                {evaluation.plotCount} total ({evaluation.greenCount} screened,{' '}
-                {evaluation.yellowCount} review required, {evaluation.redCount} blocked)
+              <dt>Results from</dt>
+              <dd className={styles.mono}>
+                {env.mode === 'cached' ? 'saved demo data, not a live check' : env.mode}
               </dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>SHA-256 ({fingerprint.flagLabel})</dt>
+              <dt>Plots in this shipment</dt>
+              <dd>
+                {evaluation.plotCount} plots: {evaluation.greenCount} ready, {evaluation.yellowCount}{' '}
+                need a document or a field check, {evaluation.redCount} blocked
+              </dd>
+            </div>
+            <div className={styles.kvRow}>
+              <dt>
+                File fingerprint (
+                {fingerprint.flagLabel === 'unchanged'
+                  ? 'unchanged since the last check'
+                  : fingerprint.flagLabel}
+                )
+              </dt>
               <dd className={styles.fingerprintHash}>{fingerprint.hash}</dd>
             </div>
           </dl>
@@ -118,7 +138,7 @@ export default async function PassportPage({ params }: PassportPageProps) {
         </section>
 
         <section className={styles.evidenceSection} aria-label="Lot-level plot evidence">
-          <h2 className={styles.sectionTitle}>Per-plot screening evidence</h2>
+          <h2 className={styles.sectionTitle}>Result for each plot</h2>
           <ul className={styles.plotRows}>
             {evidence.plots.map((plotEvidence) => {
               const screen = screens[plotEvidence.plotId];
@@ -138,11 +158,14 @@ export default async function PassportPage({ params }: PassportPageProps) {
                         }}
                       >
                         <span aria-hidden="true">{presentation.symbol}</span>
-                        <span>{presentation.badgeLabel}</span>
+                        <span>{presentation.displayLabel}</span>
                       </span>
                     ) : null}
                   </div>
 
+                  {presentation ? (
+                    <p className={styles.glossLine}>{presentation.plainGloss}</p>
+                  ) : null}
                   <p className={styles.sentence}>{plotEvidence.sentence}</p>
 
                   <div className={styles.plotFooter}>
@@ -154,7 +177,7 @@ export default async function PassportPage({ params }: PassportPageProps) {
                       href={`/map?plot=${encodeURIComponent(plotEvidence.plotId)}`}
                       className={styles.buyerLink}
                     >
-                      Buyer plot inspection &rarr;
+                      See the plot on the map &rarr;
                     </Link>
                   </div>
                 </li>
@@ -164,11 +187,12 @@ export default async function PassportPage({ params }: PassportPageProps) {
         </section>
 
         <footer className={styles.privacyFooter}>
-          <strong>Privacy &amp; EUDR scope (Indonesia PDP law):</strong> This public certificate
-          publishes lot-level screening sentences only. Farmer boundary polygon coordinates are
-          personal data and are omitted here; authorized buyers can inspect plot geometry via the
-          buyer link on each row. The EU importer files the Due Diligence Statement (DDS);
-          JejakLahan never submits to the EU Information System.
+          <strong>Privacy and EUDR scope (Indonesia&rsquo;s data protection law):</strong> This page
+          shows the results for the whole shipment only. Farmer boundary maps count as personal
+          data under Indonesia&rsquo;s data protection law, so they are not printed here. The link
+          on each row opens the plot on the public map, so treat it as a convenience, not as access
+          control: anyone with the link can see the plot outline. The EU buyer files the Due
+          Diligence Statement (DDS). JejakLahan never submits anything to the EU system.
         </footer>
       </article>
     </div>

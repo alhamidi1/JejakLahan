@@ -17,11 +17,11 @@ interface AssistApiResponse {
 }
 
 const DEFAULT_PREPARED_QUESTIONS: readonly string[] = [
-  'How many plots are green, yellow, and red across the screened records?',
-  'Why is plot P003 blocked as red?',
-  'Why is plot P002 yellow and what is needed to clear it?',
-  'Which export lot is ready, which is blocked, and how much yield cap remains on P005?',
-  'Can a 2026 field photo prove the 2020 forest baseline or clear a red plot?',
+  'How many plots are ready, need a check, or are blocked?',
+  'Why is plot P003 blocked?',
+  'Why does plot P002 need a check, and what would clear it?',
+  "Which shipment can leave, which cannot, and how much of P005's season limit is left?",
+  'Can a new field photo prove what the plot looked like in 2020, or clear a blocked plot?',
 ];
 
 export default function AssistPage() {
@@ -78,8 +78,8 @@ export default function AssistPage() {
       }
 
       setResponse(body);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach assistant');
+    } catch {
+      setError('The assistant did not answer. Try again.');
     } finally {
       setLoading(false);
     }
@@ -97,20 +97,22 @@ export default function AssistPage() {
       <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
           <div>
-            <p className={styles.eyebrow}>Grounded Record Verification</p>
-            <h1 className={styles.title}>Compliance Assistant</h1>
+            <p className={styles.eyebrow}>Answers from your own records</p>
+            <h1 className={styles.title}>Ask about a plot or a shipment</h1>
           </div>
-          <span className={styles.metaBadge}>demo data</span>
+          <span className={styles.metaBadge}>Demo data</span>
         </div>
         <p className={styles.lead}>
-          Answers are generated strictly from JejakLahan screening, lot, and yield-cap records.
-          Every number in a non-refusal answer is deterministically checked against the screening
-          context before display.
+          Ask about any plot or shipment in JejakLahan. Answers come only from the plots,
+          shipments and volume limits already in JejakLahan, and every number is checked against
+          those records before it is shown, so the assistant cannot make one up. JejakLahan checks
+          plots against the EU Deforestation Regulation (EUDR), which applies from 30 December
+          2026.
         </p>
       </header>
 
       <section className={styles.promptsSection} aria-label="Prepared questions">
-        <h2 className={styles.sectionTitle}>Prepared questions</h2>
+        <h2 className={styles.sectionTitle}>Try one of these</h2>
         <div className={styles.questionGrid}>
           {preparedQuestions.map((item) => (
             <button
@@ -139,7 +141,7 @@ export default function AssistPage() {
         <section className={styles.answerDoc} aria-label="Assistant answer" aria-live="polite">
           {askedQuestion ? (
             <div className={styles.askedBubble}>
-              <span className={styles.askedLabel}>Question</span>
+              <span className={styles.askedLabel}>You asked</span>
               <p className={styles.askedText}>{askedQuestion}</p>
             </div>
           ) : null}
@@ -149,13 +151,13 @@ export default function AssistPage() {
               {isVerified && !response.refused ? (
                 <span className={styles.verifiedBadge}>
                   <span aria-hidden="true">✓</span>
-                  <span>Numbers verified against screening records</span>
+                  <span>Every number checked against the records</span>
                 </span>
               ) : null}
               {response.refused ? (
                 <span className={styles.refusedBadge}>
                   <span aria-hidden="true">×</span>
-                  <span>Out of scope &mdash; refused</span>
+                  <span>This is outside the records, so there is no answer</span>
                 </span>
               ) : null}
             </div>
@@ -163,9 +165,15 @@ export default function AssistPage() {
             <p className={styles.answerBody}>{response.answer}</p>
 
             <footer className={styles.answerFooter}>
-              <span className={styles.metaTag}>demo data</span>
-              <span className={styles.metaTag}>mode: {response.mode}</span>
-              <span className={styles.metaTag}>model: {response.modelUsed}</span>
+              <span className={styles.metaTag}>Demo data</span>
+              <span className={styles.metaTag}>
+                results: {response.mode === 'cached' ? 'saved demo data' : 'live check'}
+              </span>
+              <span className={styles.metaTag}>
+                {response.modelUsed === 'context-prepared'
+                  ? 'Prepared from saved records'
+                  : `model: ${response.modelUsed}`}
+              </span>
               {response.fallbackUsed ? <span className={styles.metaTag}>fallback</span> : null}
               {response.unavailable ? (
                 <span className={styles.metaTag}>model unavailable</span>
@@ -180,7 +188,7 @@ export default function AssistPage() {
           <input
             type="text"
             className={styles.input}
-            placeholder="Ask about plots, lots, rules R1–R5, or yield caps…"
+            placeholder="Ask about a plot, a shipment, or a volume limit…"
             aria-label="Compliance question"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}

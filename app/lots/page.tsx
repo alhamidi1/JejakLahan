@@ -141,7 +141,10 @@ export default function LotsPage() {
         setExportFeedback({
           lotId,
           ok: false,
-          message: `${errBody?.error ?? `Export failed with HTTP ${res.status}`}${blockingNames}${failedNames}`,
+          message:
+            errBody?.blockingPlotIds && errBody.blockingPlotIds.length > 0
+              ? `The file could not be built. Plot ${errBody.blockingPlotIds.join(', ')} is blocking this shipment.`
+              : `${errBody?.error ?? `The file could not be built (HTTP ${res.status}).`}${blockingNames}${failedNames}`,
         });
         return;
       }
@@ -154,8 +157,6 @@ export default function LotsPage() {
         }>;
       };
       const featureCount = parsed.features?.length ?? 0;
-      const pointCount =
-        parsed.features?.filter((f) => f.geometry?.type === 'Point').length ?? 0;
 
       const blob = new Blob([geojsonText], { type: 'application/geo+json' });
       const url = URL.createObjectURL(blob);
@@ -170,13 +171,16 @@ export default function LotsPage() {
       setExportFeedback({
         lotId,
         ok: true,
-        message: `Exported ${lotId}-eudr.geojson (${featureCount} features; ${pointCount} Point+Area under 4 ha; coordinates rounded to <= 6 decimals). Ready for the EU importer to attach to their DDS.`,
+        message: `File ready: ${lotId}-eudr.geojson, ${featureCount} plots. Give this file to your EU buyer to attach to their Due Diligence Statement.`,
       });
     } catch (err) {
       setExportFeedback({
         lotId,
         ok: false,
-        message: err instanceof Error ? err.message : 'Export request failed',
+        message:
+          err instanceof Error && err.message
+            ? `The file could not be built. ${err.message}`
+            : 'The file could not be built. Try again.',
       });
     } finally {
       setExportingLotId(null);
@@ -189,7 +193,7 @@ export default function LotsPage() {
     if (!Number.isFinite(numericKg) || numericKg <= 0) {
       setDeliveryFeedback({
         ok: false,
-        message: 'Enter a positive delivery weight in kilograms.',
+        message: 'Enter a weight in kilograms.',
       });
       return;
     }
@@ -217,7 +221,7 @@ export default function LotsPage() {
           ok: false,
           message:
             body.error ??
-            `Delivery refused: ${body.remainingKg ?? 0} kg remaining under yield cap.`,
+            `Not recorded: ${selectedPlotId} has only ${body.remainingKg ?? 0} kg left this season.`,
         });
         return;
       }
@@ -230,12 +234,12 @@ export default function LotsPage() {
 
       setDeliveryFeedback({
         ok: true,
-        message: `Recorded ${numericKg} kg delivery for ${selectedPlotId}. ${body.remainingKg ?? 0} kg remaining under yield cap.`,
+        message: `Recorded ${numericKg} kg for ${selectedPlotId}. ${body.remainingKg ?? 0} kg left this season.`,
       });
-    } catch (err) {
+    } catch {
       setDeliveryFeedback({
         ok: false,
-        message: err instanceof Error ? err.message : 'Delivery submission failed',
+        message: 'The delivery was not recorded. Try again.',
       });
     } finally {
       setSubmittingDelivery(false);
@@ -247,20 +251,21 @@ export default function LotsPage() {
       <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
           <div>
-            <p className={styles.eyebrow}>Export Readiness &amp; Yield Caps</p>
-            <h1 className={styles.title}>Export Lots &amp; Deliveries</h1>
+            <p className={styles.eyebrow}>Shipments and volume limits</p>
+            <h1 className={styles.title}>Shipments and deliveries</h1>
           </div>
-          <span className={styles.metaBadge}>demo data</span>
+          <span className={styles.metaBadge}>Demo data</span>
         </div>
         <p className={styles.lead}>
-          A lot is READY only when every plot in the lot is screened green. JejakLahan validates
-          seasonal delivery yield caps and builds EU-shaped GeoJSON exports; the EU importer files
-          the Due Diligence Statement (DDS).
+          A shipment can leave only when every plot in it is Ready. JejakLahan checks that each
+          farm has not delivered more coffee this season than its land can produce, then builds the
+          file the EU buyer needs for their Due Diligence Statement (DDS) under the EU
+          Deforestation Regulation (EUDR), which applies from 30 December 2026.
         </p>
       </header>
 
       {loadError ? <div className={styles.feedbackErr}>{loadError}</div> : null}
-      {loading ? <p className={styles.lead}>Loading lots and delivery caps…</p> : null}
+      {loading ? <p className={styles.lead}>Loading shipments…</p> : null}
 
       {exportFeedback ? (
         <div className={exportFeedback.ok ? styles.feedbackOk : styles.feedbackErr} role="status">
@@ -269,7 +274,7 @@ export default function LotsPage() {
       ) : null}
 
       <section aria-label="Export lots" className={styles.section}>
-        <h2 className={styles.sectionTitle}>Lot readiness</h2>
+        <h2 className={styles.sectionTitle}>Which shipments can leave</h2>
         <div className={styles.lotsGrid}>
           {evaluatedLots.map((evaluation) => {
             const removed = removedByLot[evaluation.lot.id] ?? [];
@@ -284,13 +289,14 @@ export default function LotsPage() {
                   </div>
                   <span className={isReady ? styles.badgeReady : styles.badgeBlocked}>
                     <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
-                    <span>{evaluation.status}</span>
+                    <span>{isReady ? 'Ready to export' : 'Blocked'}</span>
                   </span>
                 </div>
 
                 <div className={styles.countsRow}>
-                  {evaluation.plotCount} plots ({evaluation.greenCount} screened,{' '}
-                  {evaluation.yellowCount} review required, {evaluation.redCount} blocked)
+                  {evaluation.plotCount} plots: {evaluation.greenCount} ready,{' '}
+                  {evaluation.yellowCount} need a document or a field check, {evaluation.redCount}{' '}
+                  blocked
                 </div>
 
                 <div className={styles.plotChips}>
@@ -326,17 +332,19 @@ export default function LotsPage() {
                         >
                           <div className={styles.blockingHeader}>
                             <strong className={styles.mono}>
-                              Blocking plot: {bp.plotId} ({presentation?.badgeLabel ?? 'Blocked'})
+                              {bp.plotId} is blocking this shipment
                             </strong>
                             <button
                               type="button"
                               className={styles.simBtn}
                               onClick={() => handleSimulateRemove(evaluation.lot.id, bp.plotId)}
                             >
-                              Simulate removing {bp.plotId}
+                              What if {bp.plotId} were removed? (a test, nothing is changed)
                             </button>
                           </div>
-                          <p className={styles.blockingReason}>{bp.reason}</p>
+                          <p className={styles.blockingReason}>
+                            {presentation?.plainGloss ?? bp.reason}
+                          </p>
                         </div>
                       );
                     })}
@@ -345,23 +353,28 @@ export default function LotsPage() {
 
                 {removed.length > 0 ? (
                   <div className={styles.feedbackOk}>
-                    Simulated removal of {removed.join(', ')} &mdash; lot recalculated as{' '}
-                    <strong>{evaluation.status}</strong>.{' '}
+                    Test result: without {removed.join(', ')} this shipment would read{' '}
+                    <strong>{isReady ? 'Ready to export' : 'Blocked'}</strong>. Nothing has changed.{' '}
                     <button
                       type="button"
                       className={styles.simBtn}
                       onClick={() => handleResetSimulation(evaluation.lot.id)}
                     >
-                      Reset
+                      Undo the test
                     </button>
                   </div>
                 ) : null}
 
                 {!isReady && evaluation.blockingPlots.length > 0 ? (
                   <p className={styles.exportBlockedNote} role="status">
-                    <strong>Export disabled:</strong> blocked by{' '}
-                    {evaluation.blockingPlots.map((bp) => bp.plotId).join(', ')} &mdash;{' '}
-                    {evaluation.blockingPlots[0].reason}
+                    <strong>Cannot export:</strong> plot{' '}
+                    {evaluation.blockingPlots.map((bp) => bp.plotId).join(', ')} is blocked.{' '}
+                    {SCREENS_BY_PLOT[evaluation.blockingPlots[0].plotId]
+                      ? getStatusPresentation(
+                          SCREENS_BY_PLOT[evaluation.blockingPlots[0].plotId]
+                        ).plainGloss
+                      : evaluation.blockingPlots[0].reason}{' '}
+                    (The full technical sentence stays on the plot&rsquo;s own panel.)
                   </p>
                 ) : null}
 
@@ -372,24 +385,24 @@ export default function LotsPage() {
                     disabled={!isReady || exportingLotId === evaluation.lot.id}
                     title={
                       !isReady
-                        ? `Export disabled: blocked by ${evaluation.blockingPlots
+                        ? `Cannot export: blocked by ${evaluation.blockingPlots
                             .map((bp) => bp.plotId)
                             .join(', ')}`
-                        : `Export ${evaluation.lot.id} EU GeoJSON`
+                        : `Download ${evaluation.lot.id} EU file`
                     }
                     onClick={() => handleExportEuFile(evaluation.lot.id)}
                   >
                     {exportingLotId === evaluation.lot.id
-                      ? 'Exporting…'
+                      ? 'Building the file…'
                       : isReady
-                        ? 'Export EU file'
-                        : 'Export disabled (blocked)'}
+                        ? 'Download the EU file'
+                        : 'Cannot export yet'}
                   </button>
                   <Link
                     href={`/passport/${encodeURIComponent(evaluation.lot.id)}`}
                     className={styles.secondaryBtn}
                   >
-                    Open Passport
+                    Open the shipment passport
                   </Link>
                 </div>
               </article>
@@ -400,11 +413,11 @@ export default function LotsPage() {
 
       <section className={styles.section} aria-label="Plot delivery yield caps">
         <div className={styles.yieldHeader}>
-          <h2 className={styles.sectionTitle}>Deliveries &amp; yield-cap check</h2>
+          <h2 className={styles.sectionTitle}>Deliveries and volume limits</h2>
           <p className={styles.lead}>
-            Each plot&rsquo;s seasonal yield cap is computed from its equal-area hectares (900
-            kg/ha). Submit a delivery below to test live yield-cap enforcement (e.g. 700 kg on
-            P005 where 450 kg remains).
+            Each plot has a limit for the season, worked out from its real size at 900 kg/ha
+            (assumption, to be confirmed). Enter a delivery below to see the limit enforced. P005
+            has only 450 kg left.
           </p>
         </div>
 
@@ -421,7 +434,7 @@ export default function LotsPage() {
             >
               {plotSummaries.map((summary) => (
                 <option key={summary.plotId} value={summary.plotId}>
-                  {summary.plotId} ({summary.remainingKg} kg remaining)
+                  {summary.plotId} ({summary.remainingKg} kg left)
                 </option>
               ))}
             </select>
@@ -429,7 +442,7 @@ export default function LotsPage() {
 
           <div className={styles.field}>
             <label htmlFor="delivery-kg" className={styles.label}>
-              Delivery weight (kg)
+              How many kg?
             </label>
             <input
               id="delivery-kg"
@@ -443,7 +456,7 @@ export default function LotsPage() {
           </div>
 
           <button type="submit" className={styles.primaryBtn} disabled={submittingDelivery}>
-            {submittingDelivery ? 'Checking cap…' : 'Record delivery'}
+            {submittingDelivery ? 'Checking the limit…' : 'Record this delivery'}
           </button>
         </form>
 
@@ -466,11 +479,11 @@ export default function LotsPage() {
             <thead>
               <tr>
                 <th>Plot</th>
-                <th className={styles.numCol}>Area (ha)</th>
-                <th className={styles.numCol}>Delivered (kg)</th>
-                <th className={styles.numCol}>Yield cap (kg)</th>
-                <th className={styles.numCol}>Remaining (kg)</th>
-                <th>Cap utilization</th>
+                <th className={styles.numCol}>Size (ha)</th>
+                <th className={styles.numCol}>Delivered so far (kg)</th>
+                <th className={styles.numCol}>Season limit (kg)</th>
+                <th className={styles.numCol}>Left this season (kg)</th>
+                <th>Share of limit used</th>
               </tr>
             </thead>
             <tbody>

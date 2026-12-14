@@ -60,18 +60,23 @@ export function AppHeader({ env }: AppHeaderProps) {
               </span>
               <span className={styles.brandWord}>JejakLahan</span>
             </Link>
-            <span className={styles.demoTag}>demo data</span>
+            <span className={styles.demoTag}>Demo data</span>
           </div>
 
           <Link href="/" className={styles.passportBackLink}>
-            Workspace &rarr;
+            Back to the app &rarr;
           </Link>
         </div>
       </header>
     );
   }
 
-  const statusPillLabel = hasMissing ? `Demo · ${env.mode}` : `Live · ${env.mode}`;
+  const statusPillLabel =
+    env.mode === 'cached'
+      ? 'Demo data · saved results'
+      : hasMissing
+        ? `Demo data · ${env.mode}`
+        : `Live · ${env.mode}`;
 
   return (
     <header className={styles.header}>
@@ -121,11 +126,19 @@ export function AppHeader({ env }: AppHeaderProps) {
             aria-live="polite"
           >
             <div className={styles.popoverHeader}>
-              <span className={styles.popoverTitle}>Environment &amp; Data Status</span>
-              <span className={styles.demoTag}>demo data</span>
+              <span className={styles.popoverTitle}>Data status</span>
+              <span className={styles.demoTag}>Demo data</span>
             </div>
             <p className={styles.popoverLine}>
-              <strong>Mode:</strong> <code className={styles.mono}>{env.mode}</code>
+              {env.mode === 'cached' ? (
+                <>
+                  <strong>Results:</strong> saved demo data (not a live check)
+                </>
+              ) : (
+                <>
+                  <strong>Mode:</strong> <code className={styles.mono}>{env.mode}</code>
+                </>
+              )}
             </p>
             {hasMissing ? (
               <>
@@ -140,7 +153,7 @@ export function AppHeader({ env }: AppHeaderProps) {
               </>
             ) : (
               <p className={styles.popoverMuted}>
-                All screening source keys are configured ({env.mode} mode).
+                All data sources are set up. Results on this demo come from saved data.
               </p>
             )}
           </div>
