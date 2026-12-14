@@ -19,6 +19,8 @@ export interface MapViewProps {
   plots: Plot[];
   screensByPlotId: Record<string, ScreenResult>;
   selectedPlotId: string | null;
+  zoomToSelected?: boolean;
+  zoomRequestVersion?: number;
   onSelectPlot: (plotId: string) => void;
   drawMode: boolean;
   draftCorners: Array<[number, number]>;
@@ -95,6 +97,8 @@ export function MapView({
   plots,
   screensByPlotId,
   selectedPlotId,
+  zoomToSelected = true,
+  zoomRequestVersion = 0,
   onSelectPlot,
   drawMode,
   draftCorners,
@@ -117,6 +121,7 @@ export function MapView({
   const initialPlotsRef = useRef(plots);
   const initialScreensRef = useRef(screensByPlotId);
   const initialSelectedRef = useRef(selectedPlotId);
+  const initialZoomToSelectedRef = useRef(zoomToSelected);
   const initialCornersRef = useRef(draftCorners);
 
   const allPlotsBounds = useMemo(() => computePlotsBounds(plots), [plots]);
@@ -135,9 +140,10 @@ export function MapView({
 
       maplibre.setWorkerUrl('/maplibre-gl-worker.js');
 
-      const startPlot = initialSelectedRef.current
-        ? initialPlotsRef.current.find((p) => p.id === initialSelectedRef.current)
-        : undefined;
+      const startPlot =
+        initialZoomToSelectedRef.current && initialSelectedRef.current
+          ? initialPlotsRef.current.find((p) => p.id === initialSelectedRef.current)
+          : undefined;
       const initialBounds = computePlotsBounds(initialPlotsRef.current);
 
       mapInstance = new maplibre.Map({
@@ -359,7 +365,7 @@ export function MapView({
     const map = mapRef.current;
     if (!map || !mapReady || drawMode) return;
 
-    if (selectedPlotId) {
+    if (selectedPlotId && zoomToSelected) {
       const target = plots.find((p) => p.id === selectedPlotId);
       if (target) {
         map.flyTo({
@@ -368,14 +374,14 @@ export function MapView({
           essential: true,
         });
       }
-    } else if (allPlotsBounds) {
+    } else if (!selectedPlotId && allPlotsBounds) {
       map.fitBounds(allPlotsBounds, {
         padding: ALL_PLOTS_FIT_PADDING,
         maxZoom: DASHBOARD_ZOOM.max,
         essential: true,
       });
     }
-  }, [mapReady, drawMode, selectedPlotId, plots, allPlotsBounds, fitAllVersion]);
+  }, [mapReady, drawMode, selectedPlotId, zoomToSelected, zoomRequestVersion, plots, allPlotsBounds, fitAllVersion]);
 
   useEffect(() => {
     const map = mapRef.current;

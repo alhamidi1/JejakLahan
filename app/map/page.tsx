@@ -31,16 +31,22 @@ export default async function MapPage({ searchParams }: MapPageProps) {
     };
   }
 
-  const initialSelectedPlotId =
+  const matchedQueryPlotId =
     requestedPlotId && plots.some((plot) => plot.id === requestedPlotId)
       ? requestedPlotId
       : null;
+  const defaultPlotId = plots.some((plot) => plot.id === 'P003')
+    ? 'P003'
+    : (plots[0]?.id ?? null);
+  const initialSelectedPlotId = matchedQueryPlotId ?? defaultPlotId;
+  const initialZoomToSelected = matchedQueryPlotId !== null;
 
   return (
     <MapWorkspace
       initialPlots={plots}
       initialScreens={initialScreens}
       initialSelectedPlotId={initialSelectedPlotId}
+      initialZoomToSelected={initialZoomToSelected}
     />
   );
 }

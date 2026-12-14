@@ -255,18 +255,22 @@ export interface MapWorkspaceProps {
   initialPlots: Plot[];
   initialScreens: Record<string, ScreenResult>;
   initialSelectedPlotId: string | null;
+  initialZoomToSelected?: boolean;
 }
 
 export function MapWorkspace({
   initialPlots,
   initialScreens,
   initialSelectedPlotId,
+  initialZoomToSelected = false,
 }: MapWorkspaceProps) {
   const [plots, setPlots] = useState<Plot[]>(initialPlots);
   const [screensByPlotId, setScreensByPlotId] =
     useState<Record<string, ScreenResult>>(initialScreens);
   const [screenMetaByPlotId, setScreenMetaByPlotId] = useState<Record<string, ScreenMeta>>({});
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(initialSelectedPlotId);
+  const [shouldZoomSelected, setShouldZoomSelected] = useState<boolean>(initialZoomToSelected);
+  const [zoomRequestVersion, setZoomRequestVersion] = useState<number>(0);
   const [drawMode, setDrawMode] = useState(false);
   const [draftCorners, setDraftCorners] = useState<Array<[number, number]>>([]);
   const [fitAllVersion, setFitAllVersion] = useState(0);
@@ -280,6 +284,8 @@ export function MapWorkspace({
   function handleSelectPlot(plotId: string) {
     setDrawMode(false);
     setSelectedPlotId(plotId);
+    setShouldZoomSelected(true);
+    setZoomRequestVersion((v) => v + 1);
   }
 
   function handleAddCorner(coord: [number, number]) {
@@ -313,6 +319,8 @@ export function MapWorkspace({
     setDraftCorners([]);
     setDrawMode(false);
     setSelectedPlotId(newPlot.id);
+    setShouldZoomSelected(true);
+    setZoomRequestVersion((v) => v + 1);
   }
 
   function handleToggleDrawMode() {
@@ -345,6 +353,7 @@ export function MapWorkspace({
               onClick={() => {
                 setDrawMode(false);
                 setSelectedPlotId(null);
+                setShouldZoomSelected(false);
                 setFitAllVersion((v) => v + 1);
               }}
             >
@@ -388,6 +397,8 @@ export function MapWorkspace({
           plots={plots}
           screensByPlotId={screensByPlotId}
           selectedPlotId={selectedPlotId}
+          zoomToSelected={shouldZoomSelected}
+          zoomRequestVersion={zoomRequestVersion}
           onSelectPlot={handleSelectPlot}
           drawMode={drawMode}
           draftCorners={draftCorners}
