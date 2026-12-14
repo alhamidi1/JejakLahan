@@ -137,6 +137,17 @@ export const DiagResponseSchema = z.object({
   sources: z.record(z.string(), DiagSourceStatusSchema).optional(),
   cacheAgeSeconds: z.number().nonnegative().nullable().optional(),
   upstreamCalls: z.number().int().nonnegative().optional(),
+  ai: z
+    .object({
+      ok: z.boolean(),
+      model: z.string().nullable(),
+      chain: z.array(z.string()),
+      failure: z.string().optional(),
+      reason: z.string().optional(),
+      attempts: z.array(z.object({ model: z.string(), failure: z.string(), detail: z.string() })),
+      checkedAt: z.string().min(1),
+    })
+    .optional(),
 });
 
 export const DeliveryRequestSchema = z.object({
@@ -163,6 +174,7 @@ export const AssistResponseSchema = z.object({
   mode: z.enum(['live', 'cached']),
   checkedAt: z.string().min(1),
   unavailable: z.boolean().optional(),
+  unavailableReason: z.string().optional(),
 });
 
 export const PhotoRequestSchema = z.object({

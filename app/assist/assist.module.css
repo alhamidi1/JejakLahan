@@ -277,3 +277,13 @@
     padding-inline: var(--space-4);
   }
 }
+
+.unavailableNote {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdf3dc;
+  color: #6b4a00;
+  font-size: 13px;
+  line-height: 1.45;
+}

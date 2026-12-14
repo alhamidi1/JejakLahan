@@ -76,7 +76,13 @@ export async function POST(request: Request) {
 
   const preparedAnswer = answerPreparedQuestion(req.question, context);
 
-  if (effectiveMode === 'live' && env.hasGemini) {
+  // The assistant answers only from our own records and every number is checked, so it can run
+  // live whenever a Gemini key exists, even while satellite screening uses saved results (cached mode).
+  // Only an explicit `mode: 'cached'` in the request keeps it on prepared answers.
+  const assistantLive = req.mode !== 'cached' && env.hasGemini;
+  let unavailableReason: string | undefined;
+
+  if (assistantLive) {
     const geminiRes = await geminiSource.askAssistantWithGemini({
       question: req.question,
       context,
@@ -131,7 +137,8 @@ export async function POST(request: Request) {
       return NextResponse.json(response, { status: 200 });
     }
 
-    // Gemini error / 429 fallback
+    // Gemini error / 429 fallback: say exactly why, so the team can fix it from /api/diag
+    unavailableReason = geminiRes.message ?? 'Gemini assistant unavailable';
     if (preparedAnswer !== null) {
       const numCheck = verifyAnswerNumbers(preparedAnswer, context);
       const response = buildValidatedResponse({
@@ -144,6 +151,7 @@ export async function POST(request: Request) {
         mode: 'cached' as const,
         checkedAt: FIXTURE_RECORDED_AT,
         unavailable: true,
+        unavailableReason,
       });
       return NextResponse.json(response, { status: 200 });
     }
@@ -158,6 +166,7 @@ export async function POST(request: Request) {
       mode: 'cached' as const,
       checkedAt: nowIso,
       unavailable: true,
+      unavailableReason,
     });
     return NextResponse.json(response, { status: 200 });
   }
@@ -173,7 +182,9 @@ export async function POST(request: Request) {
       fallbackUsed: effectiveMode === 'live',
       mode: 'cached' as const,
       checkedAt: FIXTURE_RECORDED_AT,
-      ...(effectiveMode === 'live' ? { unavailable: true } : {}),
+      ...(effectiveMode === 'live' && !env.hasGemini
+        ? { unavailable: true, unavailableReason: 'GEMINI_API_KEY is not set on the server' }
+        : {}),
     });
     return NextResponse.json(response, { status: 200 });
   }
