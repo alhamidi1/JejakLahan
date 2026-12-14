@@ -306,5 +306,45 @@
 
   .menuButton {
     display: inline-flex;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .header,
+  .passportHeader {
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .headerInner,
+  .passportInner {
+    gap: 0.45rem;
+  }
+
+  .brandWord {
+    font-size: 1.05rem;
+  }
+
+  .rightControls {
+    min-width: 0;
+    flex-shrink: 1;
+    gap: 0.35rem;
+  }
+
+  .statusPillWarn,
+  .statusPillLive {
+    min-width: 0;
+    max-width: 11rem;
+    padding: 0.2rem 0.48rem;
+    font-size: 0.65rem;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .menuButton {
+    padding: 0.28rem 0.55rem;
+    font-size: 0.8rem;
   }
 }
