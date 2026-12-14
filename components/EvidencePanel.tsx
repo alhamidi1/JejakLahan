@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   formatCheckDate,
+  formatClearancePlainGuidance,
   formatHitSentence,
-  getClearanceGuidance,
+  formatRulePlainLabel,
   getStatusPresentation,
 } from '@/lib/format/status';
 import {
@@ -48,7 +49,14 @@ interface PhotoCheckDisplay {
 }
 
 const BASELINE_PHOTO_WARNING =
-  'A 2026 field photo records present land use only and says nothing about the 2020 forest baseline.';
+  'A new photo only shows what is on the plot now. It cannot prove what was there in 2020, so it never clears a forest-loss block.';
+
+const LIVE_SCREEN_STAGES = [
+  'Checking tree cover loss after 2020 (Hansen/UMD GLAD)…',
+  'Checking 2000–2020 forest baseline (Hansen/UMD)…',
+  'Checking protected areas & state forest (WDPA / IDN)…',
+  'Checking recent disturbance alerts (GLAD-L, GLAD-S2, RADD)…',
+] as const;
 
 function isHitSourceUnavailable(hit: RuleHit): boolean {
   const lower = hit.reason.toLowerCase();
@@ -57,6 +65,18 @@ function isHitSourceUnavailable(hit: RuleHit): boolean {
     lower.includes('unavailable') ||
     lower.includes('error') ||
     lower.includes('timeout')
+  );
+}
+
+function isR3DemoUnavailable(hit: RuleHit): boolean {
+  return hit.rule === 'R3' && isHitSourceUnavailable(hit);
+}
+
+function formatSentenceForDisplay(sentence: string, hasR3DemoUnavailable: boolean): string {
+  if (!hasR3DemoUnavailable) return sentence;
+  return sentence.replace(
+    /R3 source unavailable:\s*protected areas/gi,
+    'R3 protected areas not checked in this demo'
   );
 }
 
@@ -94,7 +114,10 @@ export function EvidencePanel({
   onRestoreCached,
 }: EvidencePanelProps) {
   const [liveLoading, setLiveLoading] = useState(false);
+  const [liveStageIndex, setLiveStageIndex] = useState(0);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const activePlotIdRef = useRef<string | null>(plot?.id ?? null);
+  activePlotIdRef.current = plot?.id ?? null;
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [capturedAt, setCapturedAt] = useState<string>(() =>
@@ -106,21 +129,35 @@ export function EvidencePanel({
 
   useEffect(() => {
     setLiveError(null);
+    setLiveStageIndex(0);
     setSelectedFile(null);
     setPhotoResult(null);
     setPhotoOpen(false);
   }, [plot?.id]);
+
+  useEffect(() => {
+    if (!liveLoading) {
+      setLiveStageIndex(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setLiveStageIndex((prev) =>
+        prev + 1 < LIVE_SCREEN_STAGES.length ? prev + 1 : prev
+      );
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [liveLoading]);
 
   if (!plot || !screen) {
     return (
       <section className={styles.panel} aria-label="Plot evidence panel">
         <div className={styles.panelBody}>
           <div className={styles.emptyState}>
-            <span className={styles.metaBadge}>demo data</span>
-            <h2 className={styles.emptyTitle}>Select a plot to inspect evidence</h2>
+            <span className={styles.metaBadge}>Demo data</span>
+            <h2 className={styles.emptyTitle}>Pick a plot to see its result</h2>
             <p className={styles.emptyCopy}>
-              Tap a polygon on the satellite imagery or choose a plot in the bar above to inspect
-              R1&ndash;R5 evidence, run live satellite screening, or check a field photo.
+              Tap a plot on the map, or choose one from the row above. You will see why it passed
+              or failed, can re-run the satellite check, and can add a field photo.
             </p>
           </div>
         </div>
@@ -131,11 +168,17 @@ export function EvidencePanel({
   const presentation = getStatusPresentation(screen);
   const effectiveMode = screenMeta?.mode ?? 'cached';
   const showDemoBadge = plot.mock || screenMeta?.mock !== false;
-  const hasUnavailableHit = screen.hits.some(isHitSourceUnavailable);
+  const unavailableHits = screen.hits.filter(isHitSourceUnavailable);
+  const hasUnavailableHit = unavailableHits.length > 0;
+  const hasR3DemoHit = screen.hits.some(isR3DemoUnavailable);
+  const onlyR3DemoUnavailable =
+    hasUnavailableHit && unavailableHits.every(isR3DemoUnavailable);
 
   async function handleLiveScreen() {
     if (!plot) return;
+    const targetPlotId = plot.id;
     setLiveLoading(true);
+    setLiveStageIndex(0);
     setLiveError(null);
 
     try {
@@ -164,32 +207,42 @@ export function EvidencePanel({
       };
 
       if (!response.ok || !payload.status || !Array.isArray(payload.hits) || !payload.checkedAt) {
-        setLiveError(payload.error || 'Live screening failed; previous evidence preserved.');
+        if (activePlotIdRef.current === targetPlotId) {
+          setLiveError(
+            payload.error || 'The live check did not work. The saved result is still shown.'
+          );
+        }
         return;
       }
 
       const updatedResult: ScreenResult = {
-        plotId: payload.plotId || plot.id,
+        plotId: payload.plotId || targetPlotId,
         status: payload.status,
         hits: payload.hits,
         checkedAt: payload.checkedAt,
       };
 
-      const hitUnavailable = updatedResult.hits.some(isHitSourceUnavailable);
-      const notice = hitUnavailable
-        ? 'source unavailable (live key unset or upstream error); flagged for review, never treated as a pass.'
-        : payload.cached || payload.mode === 'cached'
-          ? 'cached result returned'
-          : null;
+      const nextUnavailableHits = updatedResult.hits.filter(isHitSourceUnavailable);
+      const nextOnlyR3 =
+        nextUnavailableHits.length > 0 && nextUnavailableHits.every(isR3DemoUnavailable);
+      const notice = nextOnlyR3
+        ? 'Protected areas (R3) are not checked in this demo; flagged for review and never counted as a pass.'
+        : nextUnavailableHits.length > 0
+          ? 'A data source was not reachable, so this plot needs a manual check. A missing source is never counted as a pass.'
+          : payload.cached || payload.mode === 'cached'
+            ? 'Saved result shown. The live check did not run.'
+            : null;
 
-      onScreenUpdated(plot.id, updatedResult, {
+      onScreenUpdated(targetPlotId, updatedResult, {
         mode: payload.mode ?? 'live',
         cached: payload.cached,
         mock: payload.mock,
         notice,
       });
     } catch {
-      setLiveError('Network error while contacting /api/screen.');
+      if (activePlotIdRef.current === targetPlotId) {
+        setLiveError('Could not reach the server. Try again.');
+      }
     } finally {
       setLiveLoading(false);
     }
@@ -255,7 +308,7 @@ export function EvidencePanel({
           ok: false,
           attached: false,
           unavailable: true,
-          message: json.message || 'photo check unavailable',
+          message: json.message || 'Photo check is not available right now.',
           modelUsed: json.modelUsed,
           fallbackUsed: json.fallbackUsed,
           checkedAt: json.checkedAt,
@@ -279,7 +332,7 @@ export function EvidencePanel({
         ok: false,
         attached: false,
         unavailable: true,
-        message: 'photo check unavailable',
+        message: 'Photo check is not available right now.',
         data: null,
       });
     } finally {
@@ -294,15 +347,15 @@ export function EvidencePanel({
     const hasActiveR3Review = screen!.hits.some((h) => h.rule === 'R3' && !h.cleared);
 
     if (hasActiveR1Block || presentation.badgeLabel === 'Blocked') {
-      return 'R1 post-2020 deforestation block remains unchanged: a field photo never clears R1, R2, or R3.';
+      return 'Post-2020 deforestation block remains unchanged: a field photo never clears Rule 1, Rule 2, or Rule 3.';
     }
     if (!isFarmClassName(photoClass)) {
-      return 'R4 remains Review required: field photo does not show a farm.';
+      return 'Plot still needs a document or a field check: field photo does not show a farm.';
     }
     if (hasActiveR3Review) {
-      return `Attached to R4 as ${photoClass}, while R3 legal-status review remains open (a photo never clears R3).`;
+      return `Attached to Rule 4 as ${photoClass}, while legal-status review remains open (a photo never clears Rule 3).`;
     }
-    return `Attached to R4: confirms cultivated farm land use (${photoClass}); R1 and R2 baseline rules remain governed by satellite records.`;
+    return `Attached to Rule 4: confirms cultivated farm land use (${photoClass}); 2020 baseline rules remain governed by satellite records.`;
   }
 
   return (
@@ -321,7 +374,7 @@ export function EvidencePanel({
                 }}
               >
                 <span aria-hidden="true">{presentation.symbol}</span>
-                <span>{presentation.badgeLabel}</span>
+                <span>{presentation.displayLabel}</span>
               </span>
             </div>
             <h2 className={styles.plotTitle}>{plot.name}</h2>
@@ -333,9 +386,13 @@ export function EvidencePanel({
           </div>
 
           <div className={styles.badgeRow}>
-            {showDemoBadge && <span className={styles.metaBadge}>demo data</span>}
+            {showDemoBadge && <span className={styles.metaBadge}>Demo data</span>}
             <span className={styles.metaBadge}>
-              {screenMeta?.cached ? 'cached' : effectiveMode}
+              {screenMeta?.cached
+                ? 'saved result'
+                : effectiveMode === 'live'
+                  ? 'live check'
+                  : 'saved result'}
             </span>
           </div>
         </div>
@@ -349,21 +406,31 @@ export function EvidencePanel({
           }}
           role="status"
         >
-          {presentation.sentence}
+          <p className={styles.verdictGloss}>{presentation.plainGloss}</p>
+          <p className={styles.verdictTechnical}>
+            {formatSentenceForDisplay(presentation.sentence, hasR3DemoHit)}
+          </p>
         </div>
 
+        {liveLoading && (
+          <div className={styles.liveProgressBox} role="status" aria-live="polite">
+            <strong>{LIVE_SCREEN_STAGES[liveStageIndex]}</strong> The saved result stays visible
+            until the live check finishes.
+          </div>
+        )}
+
         <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Rule timeline ({screen.hits.length})</h3>
+          <h3 className={styles.sectionTitle}>What the check found ({screen.hits.length})</h3>
           {screen.hits.length === 0 ? (
             <p className={styles.cleanNote}>
-              No blocking or review rules fired across R1&ndash;R5. Check date:{' '}
-              {formatCheckDate(screen.checkedAt)}.
+              No problems found. Last checked {formatCheckDate(screen.checkedAt)}.
             </p>
           ) : (
             <ol className={styles.timeline}>
               {screen.hits.map((hit, index) => {
-                const guidance = getClearanceGuidance(hit);
+                const guidance = formatClearancePlainGuidance(hit);
                 const unavailable = isHitSourceUnavailable(hit);
+                const r3Demo = isR3DemoUnavailable(hit);
                 return (
                   <li key={`${hit.rule}-${index}`} className={styles.timelineItem}>
                     <div className={styles.timelineRail} aria-hidden="true">
@@ -372,18 +439,23 @@ export function EvidencePanel({
 
                     <div className={styles.timelineContent}>
                       <div className={styles.hitHeader}>
+                        <span className={styles.hitRuleLabel}>{formatRulePlainLabel(hit.rule)}</span>
                         {unavailable && (
-                          <span className={styles.unavailableBadge}>source unavailable</span>
+                          <span className={styles.unavailableBadge}>
+                            {r3Demo ? 'not checked in this demo' : 'source unavailable'}
+                          </span>
                         )}
                         {hit.cleared && <span className={styles.clearedBadge}>cleared</span>}
                         <span className={styles.hitDate}>{formatCheckDate(hit.checkedAt)}</span>
                       </div>
 
-                      <p className={styles.hitSentence}>{formatHitSentence(hit)}</p>
+                      <p className={styles.hitSentence}>
+                        {formatSentenceForDisplay(formatHitSentence(hit), r3Demo)}
+                      </p>
 
                       <dl className={styles.metaGrid}>
                         <div>
-                          <dt>Source</dt>
+                          <dt>Data used</dt>
                           <dd>
                             {hit.source}
                             {hit.version ? ` (${hit.version})` : ''}
@@ -391,19 +463,19 @@ export function EvidencePanel({
                         </div>
                         {hit.window && (
                           <div>
-                            <dt>Window</dt>
+                            <dt>Period checked</dt>
                             <dd>{hit.window}</dd>
                           </div>
                         )}
                         {typeof hit.hectares === 'number' && (
                           <div>
-                            <dt>Hectares</dt>
+                            <dt>Area affected</dt>
                             <dd>{hit.hectares} ha</dd>
                           </div>
                         )}
                         {hit.years && hit.years.length > 0 && (
                           <div>
-                            <dt>Years</dt>
+                            <dt>Year of loss</dt>
                             <dd>{hit.years.join(', ')}</dd>
                           </div>
                         )}
@@ -411,7 +483,7 @@ export function EvidencePanel({
 
                       {guidance && (
                         <div className={styles.guidanceBox}>
-                          <strong>What clears this:</strong> {guidance}
+                          <strong>How to clear it:</strong> {guidance}
                         </div>
                       )}
                     </div>
@@ -425,23 +497,26 @@ export function EvidencePanel({
         {plot.sbtnCited && (
           <details className={styles.disclosure}>
             <summary className={styles.disclosureSummary}>
-              <span>SBTN Natural Lands v1.1</span>
-              <span className={styles.disclosureTag}>Cited reference layer</span>
+              <span>Land type (reference only)</span>
+              <span className={styles.disclosureTag}>
+                Background information, not part of the result
+              </span>
             </summary>
             <div className={styles.disclosureBody}>
-              <p className={styles.sbtnTag}>Cited reference layer only — not a rule input</p>
+              <p className={styles.sbtnTag}>Background only. This does not affect the result.</p>
               <dl className={styles.metaGrid}>
                 <div>
-                  <dt>Dataset</dt>
+                  <dt>Source</dt>
                   <dd>
-                    {plot.sbtnCited.source} {plot.sbtnCited.version}
+                    WRI Natural Lands Map, 2020 ({plot.sbtnCited.source} {plot.sbtnCited.version})
                   </dd>
                 </div>
                 <div>
-                  <dt>Classification</dt>
+                  <dt>Land type</dt>
                   <dd>
-                    {plot.sbtnCited.classification} (
-                    {plot.sbtnCited.natural ? 'Natural land' : 'Non-natural land'})
+                    {plot.sbtnCited.natural
+                      ? `Forest in 2020 (${plot.sbtnCited.classification})`
+                      : `Farm or plantation in 2020 (${plot.sbtnCited.classification})`}
                   </dd>
                 </div>
                 <div>
@@ -449,7 +524,9 @@ export function EvidencePanel({
                   <dd>{formatCheckDate(plot.sbtnCited.checkedAt)}</dd>
                 </div>
               </dl>
-              <p className={styles.sbtnNote}>{plot.sbtnCited.note}</p>
+              <p className={styles.sbtnNote}>
+                Saved background layer. It does not change the result.
+              </p>
             </div>
           </details>
         )}
@@ -463,18 +540,18 @@ export function EvidencePanel({
           }}
         >
           <summary className={styles.disclosureSummary}>
-            <span>Field Photo Check (R5 &rarr; R4)</span>
-            <span className={styles.disclosureTag}>Land-use evidence</span>
+            <span>Add a field photo</span>
+            <span className={styles.disclosureTag}>Shows what is growing on the plot now</span>
           </summary>
 
           <div className={styles.disclosureBody}>
             <div className={styles.warningBox} role="note">
-              <strong>Important:</strong> {BASELINE_PHOTO_WARNING} Never alters R1, R2, or R3.
+              {BASELINE_PHOTO_WARNING}
             </div>
 
             <form onSubmit={handlePhotoSubmit} className={styles.photoForm}>
               <label className={styles.fieldLabel}>
-                <span>Field photo (camera or upload)</span>
+                <span>Photo (take one or upload)</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -484,7 +561,7 @@ export function EvidencePanel({
               </label>
 
               <label className={styles.fieldLabel}>
-                <span>Capture date (within 30 days)</span>
+                <span>Date the photo was taken (last 30 days)</span>
                 <input
                   type="date"
                   value={capturedAt}
@@ -499,7 +576,7 @@ export function EvidencePanel({
                 className={styles.secondaryButton}
                 disabled={!selectedFile || photoLoading}
               >
-                {photoLoading ? 'Checking photo…' : 'Check field photo'}
+                {photoLoading ? 'Checking the photo…' : 'Check the photo'}
               </button>
             </form>
 
@@ -507,11 +584,14 @@ export function EvidencePanel({
               <div className={styles.photoResultBox}>
                 {photoResult.unavailable || !photoResult.data ? (
                   <div>
-                    <strong className={styles.photoUnavailable}>photo check unavailable</strong>
+                    <strong className={styles.photoUnavailable}>
+                      Photo check is not available right now.
+                    </strong>
                     <p className={styles.photoSub}>
-                      {photoResult.message && photoResult.message !== 'photo check unavailable'
+                      {photoResult.message &&
+                      photoResult.message !== 'Photo check is not available right now.'
                         ? photoResult.message
-                        : 'No photo evidence attached; R4 remains unchanged.'}
+                        : 'No photo evidence attached; Rule 4 remains unchanged.'}
                     </p>
                   </div>
                 ) : (
@@ -553,7 +633,7 @@ export function EvidencePanel({
             onClick={handleLiveScreen}
             disabled={liveLoading}
           >
-            {liveLoading ? 'Screening live…' : 'Screen live'}
+            {liveLoading ? 'Checking now…' : 'Re-run the satellite check now'}
           </button>
           {effectiveMode === 'live' && onRestoreCached && (
             <button
@@ -564,12 +644,15 @@ export function EvidencePanel({
                 onRestoreCached(plot.id);
               }}
             >
-              Restore cached
+              Back to saved result
             </button>
           )}
           {(screenMeta?.notice || hasUnavailableHit) && (
             <span className={styles.noticePill}>
-              {screenMeta?.notice || 'source unavailable'}
+              {screenMeta?.notice ||
+                (onlyR3DemoUnavailable
+                  ? 'R3 not checked in this demo'
+                  : 'A data source was not reachable; flagged for manual check')}
             </span>
           )}
         </div>

@@ -1,8 +1,28 @@
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 430px;
+.pageShell {
+  display: flex;
+  flex-direction: column;
   height: calc(100dvh - var(--header-height));
   min-height: 540px;
+  overflow: hidden;
+  background-color: var(--bg-page);
+}
+
+.introBanner {
+  margin: 0;
+  padding: 0.45rem var(--space-4);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
   overflow: hidden;
   background-color: var(--bg-page);
 }
@@ -123,10 +143,19 @@
 }
 
 @media (max-width: 899px) {
+  .pageShell {
+    height: auto;
+    min-height: calc(100dvh - var(--header-height));
+    overflow: visible;
+  }
+
+  .introBanner {
+    padding: 0.5rem var(--space-3);
+  }
+
   .workspace {
     grid-template-columns: 1fr;
     height: auto;
-    min-height: calc(100dvh - var(--header-height));
     overflow: visible;
   }
 

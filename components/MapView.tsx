@@ -43,7 +43,7 @@ function buildPlotsFeatureCollection(
       const screen = screensByPlotId[plot.id];
       const presentation = screen ? getStatusPresentation(screen) : null;
       const colorHex = presentation ? presentation.mapHex : UNSCREENED_COLOR;
-      const badgeLabel = presentation ? presentation.badgeLabel : 'Unscreened';
+      const badgeLabel = presentation ? presentation.displayLabel : 'Not checked yet';
       return {
         type: 'Feature',
         id: plot.id,
@@ -406,11 +406,11 @@ export function MapView({
 
       <div className={styles.bottomHud}>
         <div className={styles.statusOverlay}>
-          <span className={styles.demoBadge}>demo data</span>
+          <span className={styles.demoBadge}>Demo data</span>
           <span className={styles.modeChip}>
             {drawMode
-              ? 'Tap map to add corners'
-              : `${plots.length} plots · z${selectedPlotId ? `${PLOT_ZOOM.min}–${PLOT_ZOOM.max}` : `${DASHBOARD_ZOOM.min}–${DASHBOARD_ZOOM.max}`}`}
+              ? 'Tap the map to add each corner of the plot'
+              : `${plots.length} plots`}
           </span>
         </div>
 

@@ -26,7 +26,7 @@ export function DrawPlotControls({
   onPlotScreened,
   onCancel,
 }: DrawPlotControlsProps) {
-  const [plotName, setPlotName] = useState('New Field Plot (demo data)');
+  const [plotName, setPlotName] = useState('New plot (demo data)');
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -105,7 +105,7 @@ export function DrawPlotControls({
       };
 
       if (!response.ok || !payload.status || !Array.isArray(payload.hits) || !payload.checkedAt) {
-        setSaveError(payload.error || 'Could not screen drawn plot.');
+        setSaveError(payload.error || 'Could not check the new plot.');
         return;
       }
 
@@ -114,7 +114,7 @@ export function DrawPlotControls({
         id: resolvedId,
         name: trimmedName,
         farmId: 'F-FIELD',
-        farmName: 'Field-drawn plot (demo data)',
+        farmName: 'New plot (demo data)',
         areaHa,
         geometry,
         mock: true,
@@ -134,7 +134,7 @@ export function DrawPlotControls({
         mock: payload.mock,
       });
     } catch {
-      setSaveError('Network error while screening drawn plot.');
+      setSaveError('Could not reach the server. Try again.');
     } finally {
       setSaving(false);
     }
@@ -145,7 +145,7 @@ export function DrawPlotControls({
       <div className={styles.panelBody}>
         <div className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>Field boundary draw</span>
+            <span className={styles.eyebrow}>Draw the plot boundary</span>
             <h2 className={styles.title}>Draw a plot on the map</h2>
           </div>
           <button type="button" className={styles.ghostButton} onClick={onCancel}>
@@ -184,7 +184,7 @@ export function DrawPlotControls({
             onClick={onUndoCorner}
             disabled={corners.length === 0}
           >
-            Undo corner
+            Undo last corner
           </button>
           <button
             type="button"
@@ -192,7 +192,7 @@ export function DrawPlotControls({
             onClick={onClearCorners}
             disabled={corners.length === 0}
           >
-            Clear
+            Start over
           </button>
         </div>
 
@@ -204,13 +204,13 @@ export function DrawPlotControls({
 
         <div className={styles.metricsStrip}>
           <div className={styles.metricCell}>
-            <span className={styles.metricLabel}>Corners placed</span>
+            <span className={styles.metricLabel}>Corners added</span>
             <span className={styles.metricValue}>
               {corners.length} {corners.length < 3 ? '(need 3+)' : 'ready'}
             </span>
           </div>
           <div className={styles.metricCell}>
-            <span className={styles.metricLabel}>Equal-area estimate</span>
+            <span className={styles.metricLabel}>Estimated size</span>
             <span className={styles.metricValue}>{liveAreaHa.toFixed(4)} ha</span>
           </div>
         </div>
@@ -244,7 +244,7 @@ export function DrawPlotControls({
           onClick={handleSaveAndScreen}
           disabled={!canSave}
         >
-          {saving ? 'Screening plot…' : 'Save & Screen Plot'}
+          {saving ? 'Checking the plot…' : 'Save and check the plot'}
         </button>
       </div>
     </section>
@@ -334,104 +334,135 @@ export function MapWorkspace({
   }
 
   return (
-    <div className={mapStyles.workspace}>
-      <div className={mapStyles.mapColumn}>
-        <div className={mapStyles.floatingBar}>
-          <div
-            className={mapStyles.plotScroller}
-            role="region"
-            aria-label="Plot selector"
-            tabIndex={0}
-          >
+    <div className={mapStyles.pageShell}>
+      <p className={mapStyles.introBanner}>
+        JejakLahan checks coffee plots against the EU Deforestation Regulation (EUDR), which
+        applies from 30 December 2026. It is for cooperatives and exporters selling to the EU. Pick
+        a plot to see its result.
+      </p>
+
+      <div className={mapStyles.workspace}>
+        <div className={mapStyles.mapColumn}>
+          <div className={mapStyles.floatingBar}>
+            <div
+              className={mapStyles.plotScroller}
+              role="region"
+              aria-label="Plot selector"
+              tabIndex={0}
+            >
+              <button
+                type="button"
+                className={
+                  !drawMode && selectedPlotId === null
+                    ? mapStyles.plotChipActive
+                    : mapStyles.plotChip
+                }
+                aria-pressed={!drawMode && selectedPlotId === null}
+                onClick={() => {
+                  setDrawMode(false);
+                  setSelectedPlotId(null);
+                  setShouldZoomSelected(false);
+                  setFitAllVersion((v) => v + 1);
+                }}
+              >
+                All {plots.length} plots
+              </button>
+
+              {plots.map((plot) => {
+                const screen = screensByPlotId[plot.id];
+                const presentation = screen ? getStatusPresentation(screen) : null;
+                const isSelected = !drawMode && selectedPlotId === plot.id;
+                const chipStyle =
+                  isSelected && presentation
+                    ? {
+                        backgroundColor: presentation.bgHex,
+                        borderColor: presentation.mapHex,
+                        color: presentation.colorHex,
+                        boxShadow: `inset 0 0 0 1px ${presentation.mapHex}`,
+                      }
+                    : presentation
+                      ? {
+                          borderColor: presentation.borderHex,
+                        }
+                      : undefined;
+                return (
+                  <button
+                    key={plot.id}
+                    type="button"
+                    className={isSelected ? mapStyles.plotChipActive : mapStyles.plotChip}
+                    style={chipStyle}
+                    aria-pressed={isSelected}
+                    data-plot-id={plot.id}
+                    data-status-label={presentation?.displayLabel ?? 'Not checked yet'}
+                    title={
+                      presentation
+                        ? `${plot.id}: ${presentation.displayLabel}`
+                        : `${plot.id}: Not checked yet`
+                    }
+                    onClick={() => handleSelectPlot(plot.id)}
+                  >
+                    {presentation && (
+                      <span
+                        className={mapStyles.statusDot}
+                        style={{ backgroundColor: presentation.mapHex }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{plot.id}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
-              className={
-                !drawMode && selectedPlotId === null
-                  ? mapStyles.plotChipActive
-                  : mapStyles.plotChip
-              }
-              onClick={() => {
-                setDrawMode(false);
-                setSelectedPlotId(null);
-                setShouldZoomSelected(false);
-                setFitAllVersion((v) => v + 1);
-              }}
+              className={drawMode ? mapStyles.activeDrawToggle : mapStyles.drawToggle}
+              onClick={handleToggleDrawMode}
             >
-              All ({plots.length})
+              {drawMode ? 'Finish drawing' : 'Draw a new plot'}
             </button>
-
-            {plots.map((plot) => {
-              const screen = screensByPlotId[plot.id];
-              const presentation = screen ? getStatusPresentation(screen) : null;
-              const isSelected = !drawMode && selectedPlotId === plot.id;
-              return (
-                <button
-                  key={plot.id}
-                  type="button"
-                  className={isSelected ? mapStyles.plotChipActive : mapStyles.plotChip}
-                  onClick={() => handleSelectPlot(plot.id)}
-                >
-                  {presentation && (
-                    <span
-                      className={mapStyles.statusDot}
-                      style={{ backgroundColor: presentation.mapHex }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{plot.id}</span>
-                </button>
-              );
-            })}
           </div>
 
-          <button
-            type="button"
-            className={drawMode ? mapStyles.activeDrawToggle : mapStyles.drawToggle}
-            onClick={handleToggleDrawMode}
-          >
-            {drawMode ? 'Done drawing' : '+ Draw plot'}
-          </button>
+          <MapView
+            plots={plots}
+            screensByPlotId={screensByPlotId}
+            selectedPlotId={selectedPlotId}
+            zoomToSelected={shouldZoomSelected}
+            zoomRequestVersion={zoomRequestVersion}
+            onSelectPlot={handleSelectPlot}
+            drawMode={drawMode}
+            draftCorners={draftCorners}
+            onAddCorner={handleAddCorner}
+            fitAllVersion={fitAllVersion}
+          />
         </div>
 
-        <MapView
-          plots={plots}
-          screensByPlotId={screensByPlotId}
-          selectedPlotId={selectedPlotId}
-          zoomToSelected={shouldZoomSelected}
-          zoomRequestVersion={zoomRequestVersion}
-          onSelectPlot={handleSelectPlot}
-          drawMode={drawMode}
-          draftCorners={draftCorners}
-          onAddCorner={handleAddCorner}
-          fitAllVersion={fitAllVersion}
-        />
+        <aside className={mapStyles.panelColumn} aria-label="Plot evidence inspector">
+          {drawMode ? (
+            <DrawPlotControls
+              corners={draftCorners}
+              onSetFirstCorner={handleSetFirstCorner}
+              onUndoCorner={() => setDraftCorners((prev) => prev.slice(0, -1))}
+              onClearCorners={() => setDraftCorners([])}
+              onPlotScreened={handlePlotScreened}
+              onCancel={() => {
+                setDrawMode(false);
+                setDraftCorners([]);
+              }}
+            />
+          ) : (
+            <EvidencePanel
+              plot={selectedPlot}
+              screen={selectedScreen}
+              screenMeta={selectedPlot ? screenMetaByPlotId[selectedPlot.id] : undefined}
+              onScreenUpdated={handleScreenUpdated}
+              onRestoreCached={
+                selectedPlot && initialScreens[selectedPlot.id] ? handleRestoreCached : undefined
+              }
+            />
+          )}
+        </aside>
       </div>
-
-      <aside className={mapStyles.panelColumn} aria-label="Plot evidence inspector">
-        {drawMode ? (
-          <DrawPlotControls
-            corners={draftCorners}
-            onSetFirstCorner={handleSetFirstCorner}
-            onUndoCorner={() => setDraftCorners((prev) => prev.slice(0, -1))}
-            onClearCorners={() => setDraftCorners([])}
-            onPlotScreened={handlePlotScreened}
-            onCancel={() => {
-              setDrawMode(false);
-              setDraftCorners([]);
-            }}
-          />
-        ) : (
-          <EvidencePanel
-            plot={selectedPlot}
-            screen={selectedScreen}
-            screenMeta={selectedPlot ? screenMetaByPlotId[selectedPlot.id] : undefined}
-            onScreenUpdated={handleScreenUpdated}
-            onRestoreCached={
-              selectedPlot && initialScreens[selectedPlot.id] ? handleRestoreCached : undefined
-            }
-          />
-        )}
-      </aside>
     </div>
   );
 }
