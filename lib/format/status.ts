@@ -2,6 +2,7 @@ import type { PlotStatus, RuleHit, RuleId, ScreenResult } from '@/lib/rules/type
 
 export interface StatusStyle {
   badgeLabel: string;
+  displayLabel: string;
   symbol: string;
   colorHex: string;
   bgHex: string;
@@ -12,6 +13,7 @@ export interface StatusStyle {
 const STATUS_STYLE_MAP: Record<PlotStatus, StatusStyle> = {
   green: {
     badgeLabel: 'Screened',
+    displayLabel: 'Ready',
     symbol: '✓',
     colorHex: '#155434',
     bgHex: '#e6f3ec',
@@ -20,6 +22,7 @@ const STATUS_STYLE_MAP: Record<PlotStatus, StatusStyle> = {
   },
   yellow: {
     badgeLabel: 'Review required',
+    displayLabel: 'Needs a document or a field check',
     symbol: '!',
     colorHex: '#7a4b0b',
     bgHex: '#fbf2dc',
@@ -28,6 +31,7 @@ const STATUS_STYLE_MAP: Record<PlotStatus, StatusStyle> = {
   },
   red: {
     badgeLabel: 'Blocked',
+    displayLabel: 'Blocked',
     symbol: '×',
     colorHex: '#8d2420',
     bgHex: '#fae8e6',
@@ -53,11 +57,13 @@ export interface FormattedRuleHit {
 export interface StatusPresentation {
   status: PlotStatus;
   badgeLabel: string;
+  displayLabel: string;
   symbol: string;
   colorHex: string;
   bgHex: string;
   borderHex: string;
   mapHex: string;
+  plainGloss: string;
   sentence: string;
   hitsFormatted: FormattedRuleHit[];
 }
@@ -215,6 +221,93 @@ function buildStatusSentence(result: ScreenResult): string {
   return `Screened: no deforestation detected in tree cover loss (Hansen/UMD GLAD v1.13), checked ${dateLabel}.`;
 }
 
+function isUnavailableHitReason(hit: RuleHit): boolean {
+  const lower = hit.reason.toLowerCase();
+  return (
+    Boolean(hit.photoUnavailable) ||
+    lower.includes('unavailable') ||
+    lower.includes('error') ||
+    lower.includes('timeout')
+  );
+}
+
+const PLAIN_RULE_LABELS: Record<RuleId, string> = {
+  R1: 'Rule 1: forest loss after 2020',
+  R2: 'Rule 2: forest in 2020',
+  R3: 'Rule 3: legal right to farm',
+  R4: 'Rule 4: farm record and alerts',
+  R5: 'Rule 5: field photo',
+};
+
+export function formatRulePlainLabel(rule: RuleId): string {
+  return PLAIN_RULE_LABELS[rule];
+}
+
+export function formatClearancePlainGuidance(hit: RuleHit): string | null {
+  if (hit.cleared || hit.status !== 'yellow') {
+    return null;
+  }
+
+  if (isUnavailableHitReason(hit)) {
+    if (hit.rule === 'R3') {
+      return 'Protected-area overlap is not checked in this demo. A missing source is never counted as a pass.';
+    }
+    return 'A data source was down. Re-run the check when it is back. A missing source is never counted as a pass.';
+  }
+
+  if (hit.rule === 'R3') {
+    return 'Upload proof of the right to farm (land title, SKT, or social forestry permit).';
+  }
+
+  if (hit.rule === 'R4') {
+    return 'Add a field photo or a delivery record that explains the alert. A 2026 photo cannot prove what the plot looked like in 2020, so it will not clear a forest-loss block.';
+  }
+
+  return 'Resolve the flagged issue and re-run the check.';
+}
+
+function buildPlainGloss(result: ScreenResult): string {
+  if (result.status === 'red') {
+    const redHits = result.hits.filter((h) => !h.cleared && h.status === 'red');
+    const primary = redHits[0] ?? result.hits[0];
+    if (primary && typeof primary.hectares === 'number' && primary.years && primary.years.length > 0) {
+      return `This plot is blocked: satellite data shows ${primary.hectares} ha of forest loss in ${primary.years.join(', ')}, after the 2020 cut-off.`;
+    }
+    return 'This plot is blocked: satellite data shows forest loss after the 2020 cut-off.';
+  }
+
+  if (result.status === 'yellow') {
+    const yellowHits = result.hits.filter((h) => !h.cleared && h.status === 'yellow');
+    const active = yellowHits.length > 0 ? yellowHits : result.hits;
+    const hasNonUnavailableR3 = active.some((h) => h.rule === 'R3' && !isUnavailableHitReason(h));
+    const hasR4 = active.some((h) => h.rule === 'R4' && !isUnavailableHitReason(h));
+    const unavailableHits = active.filter(isUnavailableHitReason);
+
+    if (hasNonUnavailableR3 && hasR4) {
+      return 'This plot needs one document and one field check: it overlaps state forest land, so the right to farm must be proven, and a recent disturbance alert is unconfirmed.';
+    }
+    if (unavailableHits.length > 0 && unavailableHits.every((h) => h.rule === 'R3') && active.length === unavailableHits.length) {
+      return 'This plot needs a manual check: protected-area overlap is not checked in this demo, and a missing source is never counted as a pass.';
+    }
+    if (unavailableHits.length > 0) {
+      return 'This plot needs a manual check: a data source was not reachable, and a missing source is never counted as a pass.';
+    }
+    if (hasNonUnavailableR3) {
+      return 'This plot needs one document: it overlaps a protected area or state forest, so the right to farm must be proven.';
+    }
+    if (hasR4) {
+      return 'This plot needs one field check: a recent disturbance alert or missing farm record needs confirmation.';
+    }
+    return 'This plot needs a document or a field check before it can be exported.';
+  }
+
+  const r2Green = result.hits.some((h) => h.rule === 'R2' && h.status === 'green' && !h.cleared);
+  if (r2Green) {
+    return 'This plot is ready: it had no forest in 2020, so forest loss after the cut-off is not possible here.';
+  }
+  return 'This plot is ready: satellite data shows no forest loss after the 2020 cut-off.';
+}
+
 export function getStatusPresentation(result: ScreenResult): StatusPresentation {
   const style = STATUS_STYLE_MAP[result.status];
 
@@ -235,11 +328,13 @@ export function getStatusPresentation(result: ScreenResult): StatusPresentation 
   return {
     status: result.status,
     badgeLabel: style.badgeLabel,
+    displayLabel: style.displayLabel,
     symbol: style.symbol,
     colorHex: style.colorHex,
     bgHex: style.bgHex,
     borderHex: style.borderHex,
     mapHex: style.mapHex,
+    plainGloss: buildPlainGloss(result),
     sentence: buildStatusSentence(result),
     hitsFormatted,
   };

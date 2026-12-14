@@ -25,6 +25,7 @@ export interface PlotLedgerRow {
   colorHex: string;
   bgHex: string;
   borderHex: string;
+  plainGloss?: string;
   sentence: string;
 }
 
@@ -69,7 +70,7 @@ export function PlotLedger({ tiles, rows }: PlotLedgerProps) {
                   <span className={styles.tileLabel}>{tile.badgeLabel}</span>
                 </span>
                 <span className={styles.tileFilterHint}>
-                  {isSelected ? 'Filtered' : 'Filter'}
+                  {isSelected ? 'Filtered' : 'Show only these'}
                 </span>
               </div>
               <div className={styles.tileCountRow}>
@@ -84,13 +85,13 @@ export function PlotLedger({ tiles, rows }: PlotLedgerProps) {
       <section className={styles.ledgerSection} aria-label="Screened plots ledger">
         <div className={styles.ledgerHeader}>
           <div className={styles.ledgerTitleGroup}>
-            <h2 className={styles.ledgerTitle}>Plot screening ledger</h2>
-            <span className={styles.demoTag}>demo data</span>
+            <h2 className={styles.ledgerTitle}>Every plot and its result</h2>
+            <span className={styles.demoTag}>Demo data</span>
           </div>
 
           <div className={styles.ledgerActions}>
             <span className={styles.showingCount}>
-              Showing {visibleRows.length} of {rows.length} plots
+              {visibleRows.length} of {rows.length} plots
             </span>
             {activeFilter ? (
               <button
@@ -115,11 +116,11 @@ export function PlotLedger({ tiles, rows }: PlotLedgerProps) {
               <tr>
                 <th>Plot</th>
                 <th>Farm</th>
-                <th className={styles.numCol}>Area</th>
-                <th>Status</th>
-                <th>Evidence sentence</th>
-                <th>Checked</th>
-                <th className={styles.actionCol}>Inspect</th>
+                <th className={styles.numCol}>Size</th>
+                <th>Result</th>
+                <th>Why (the check, in one sentence)</th>
+                <th>Last checked</th>
+                <th className={styles.actionCol}>Open</th>
               </tr>
             </thead>
             <tbody>
@@ -130,10 +131,10 @@ export function PlotLedger({ tiles, rows }: PlotLedgerProps) {
                     <span className={styles.plotName}>{row.name}</span>
                   </th>
                   <td data-label="Farm">{row.farmName}</td>
-                  <td data-label="Area" className={styles.numCell}>
+                  <td data-label="Size" className={styles.numCell}>
                     {row.areaHa.toFixed(2)} ha
                   </td>
-                  <td data-label="Status">
+                  <td data-label="Result">
                     <span
                       className={styles.statusPill}
                       style={{
@@ -146,18 +147,19 @@ export function PlotLedger({ tiles, rows }: PlotLedgerProps) {
                       <span>{row.badgeLabel}</span>
                     </span>
                   </td>
-                  <td data-label="Evidence" className={styles.sentenceCell}>
-                    {row.sentence}
+                  <td data-label="Why" className={styles.sentenceCell}>
+                    {row.plainGloss ? <p className={styles.glossLine}>{row.plainGloss}</p> : null}
+                    <span className={styles.techSentence}>{row.sentence}</span>
                   </td>
-                  <td data-label="Checked" className={styles.dateCell}>
+                  <td data-label="Last checked" className={styles.dateCell}>
                     {row.checkedAtFormatted}
                   </td>
-                  <td data-label="Action" className={styles.actionCell}>
+                  <td data-label="Open" className={styles.actionCell}>
                     <Link
                       href={`/map?plot=${encodeURIComponent(row.id)}`}
                       className={styles.inspectLink}
                     >
-                      Inspect &rarr;
+                      Open &rarr;
                     </Link>
                   </td>
                 </tr>
