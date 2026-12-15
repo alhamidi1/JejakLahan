@@ -28,6 +28,13 @@ export interface EvidencePanelProps {
   plot: Plot | null;
   screen: ScreenResult | null;
   screenMeta?: ScreenMeta;
+  imagery?: {
+    beforeUrl?: string;
+    afterUrl?: string;
+    beforeDate?: string;
+    afterDate?: string;
+  } | null;
+  cropLabel?: string;
   onScreenUpdated: (plotId: string, updated: ScreenResult, meta: ScreenMeta) => void;
   onRestoreCached?: (plotId: string) => void;
 }
@@ -110,6 +117,8 @@ export function EvidencePanel({
   plot,
   screen,
   screenMeta,
+  imagery,
+  cropLabel,
   onScreenUpdated,
   onRestoreCached,
 }: EvidencePanelProps) {
@@ -527,6 +536,38 @@ export function EvidencePanel({
               <p className={styles.sbtnNote}>
                 Saved background layer. It does not change the result.
               </p>
+            </div>
+          </details>
+        )}
+
+        {imagery?.beforeUrl && imagery?.afterUrl && (
+          <details className={styles.disclosure} open>
+            <summary className={styles.disclosureSummary}>
+              <span>Before / after satellite imagery</span>
+              <span className={styles.disclosureTag}>
+                {imagery.beforeDate ?? '2021'} vs {imagery.afterDate ?? '2025'}
+              </span>
+            </summary>
+            <div className={styles.disclosureBody}>
+              <div className={styles.imageryGrid}>
+                <figure className={styles.imageryFigure}>
+                  <img
+                    src={imagery.beforeUrl}
+                    alt={`${plot.name} before (${imagery.beforeDate ?? '2021'})`}
+                    className={styles.imageryThumb}
+                  />
+                  <figcaption>{imagery.beforeDate ?? '27 Jun 2021'} &middot; Canopy baseline</figcaption>
+                </figure>
+                <figure className={styles.imageryFigure}>
+                  <img
+                    src={imagery.afterUrl}
+                    alt={`${plot.name} after (${imagery.afterDate ?? '2025'})`}
+                    className={styles.imageryThumb}
+                  />
+                  <figcaption>{imagery.afterDate ?? '11 Jul 2025'} &middot; Observed change</figcaption>
+                </figure>
+              </div>
+              {cropLabel && <p className={styles.cropCaption}>Commodity: {cropLabel}</p>}
             </div>
           </details>
         )}

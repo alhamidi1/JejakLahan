@@ -204,9 +204,9 @@
   width: 100%;
   padding: 0.65rem 1rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--accent-forest);
-  background-color: var(--accent-forest);
-  color: #ffffff;
+  border: 1px solid var(--accent-gold);
+  background: linear-gradient(135deg, #d8b384, #b5854d);
+  color: #160d09;
   font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;

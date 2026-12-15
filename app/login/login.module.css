@@ -1,0 +1,184 @@
+.page {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem var(--space-4) 3rem;
+}
+
+.headerBlock {
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.3rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  color: var(--text-primary);
+}
+
+.lead {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.errorBanner {
+  margin-bottom: 1.1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--status-red-bg);
+  border: 1px solid var(--status-red-border);
+  color: var(--status-red);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.sectionTitle {
+  margin: 0 0 0.9rem;
+  font-size: 1.1rem;
+  color: var(--accent-gold);
+}
+
+.roleList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.roleCard {
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.roleCard:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+  background: var(--bg-subtle);
+}
+
+.roleCard:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.roleTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.roleCode {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(184, 80, 50, 0.55);
+  padding: 0.14rem 0.45rem;
+  border-radius: 6px;
+}
+
+.roleDevice {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.roleTitle {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+
+.roleDesc {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.42;
+}
+
+.roleAction {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.formCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-md);
+}
+
+.formNote {
+  margin: 0 0 1rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.input {
+  background: #160d09;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.8rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.submitBtn {
+  margin-top: 0.4rem;
+  background: linear-gradient(135deg, #d8b384, #b5854d);
+  color: #160d09;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .grid,
+  .roleList {
+    grid-template-columns: 1fr;
+  }
+}

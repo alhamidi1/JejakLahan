@@ -1,0 +1,154 @@
+.wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem;
+  box-shadow: var(--shadow-md);
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tabBtn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  background: rgba(216, 179, 132, 0.2);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.inspectLink {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+
+.compareFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 430px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #0e0704;
+}
+
+.img {
+  object-fit: cover;
+  user-select: none;
+}
+
+.beforeClip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dividerLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #d8b384;
+  box-shadow: 0 0 12px rgba(216, 179, 132, 0.8);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.dividerHandle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #160d09;
+  border: 2px solid #d8b384;
+  color: #d8b384;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.dateBadge {
+  position: absolute;
+  top: 0.75rem;
+  z-index: 5;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(22, 13, 9, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+}
+
+.leftBadge {
+  left: 0.75rem;
+  color: #86efac;
+}
+
+.rightBadge {
+  right: 0.75rem;
+  color: #fca5a5;
+}
+
+.controlsBar {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rangeLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.rangeInput {
+  flex: 1;
+  accent-color: var(--accent-gold);
+  cursor: ew-resize;
+}
+
+.findingText {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.findingText code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--accent-gold);
+  background: rgba(216, 179, 132, 0.1);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}

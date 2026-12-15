@@ -1,36 +1,36 @@
 .page {
-  max-width: 780px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: var(--space-5) max(var(--space-4), env(safe-area-inset-left, 0px)) var(--space-8)
-    max(var(--space-4), env(safe-area-inset-right, 0px));
+  padding: 2rem var(--space-4) 3.5rem;
 }
 
 .certificate {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
+  padding: 2rem;
   box-shadow: var(--shadow-panel);
-  overflow: hidden;
 }
 
 .certTop {
-  padding: var(--space-6) var(--space-6) var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
-  text-align: center;
-  background: linear-gradient(to bottom, #faf9f5, #ffffff);
+  padding-bottom: 1.4rem;
+}
+
+.topActions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .topTags {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  gap: 0.45rem;
   align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.25rem;
 }
 
 .lotStateReady,
@@ -38,216 +38,203 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.7rem;
+  padding: 0.3rem 0.72rem;
   border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
 .lotStateReady {
-  background-color: var(--status-green-bg);
-  border: 1px solid var(--status-green-border);
   color: var(--status-green);
+  background: var(--status-green-bg);
+  border: 1px solid var(--status-green-border);
 }
 
 .lotStateBlocked {
-  background-color: var(--status-red-bg);
-  border: 1px solid var(--status-red-border);
   color: var(--status-red);
+  background: var(--status-red-bg);
+  border: 1px solid var(--status-red-border);
 }
 
 .metaBadge {
-  display: inline-block;
-  padding: 0.14rem 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  background: rgba(216, 179, 132, 0.1);
+  border: 1px solid rgba(216, 179, 132, 0.25);
+  padding: 0.26rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-page);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--text-secondary);
 }
 
 .title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  margin: 0 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+  color: var(--accent-gold);
 }
 
 .subtitle {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
+  margin: 0 0 0.7rem;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .introCopy {
-  margin: 0.35rem 0 0;
-  max-width: 56ch;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.glossLine {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.45;
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+  line-height: 1.58;
 }
 
 .summarySplit {
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 196px;
-  gap: var(--space-5);
-  align-items: start;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .kvList {
   margin: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.65rem;
 }
 
 .kvRow {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.kvRow:first-child {
-  padding-top: 0;
-}
-
-.kvRow:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
 }
 
 .kvRow dt {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
 .kvRow dd {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: 0.9rem;
   color: var(--text-primary);
 }
 
 .mono {
   font-family: var(--font-mono);
+  font-size: 0.84rem;
 }
 
 .fingerprintHash {
   font-family: var(--font-mono);
-  font-size: var(--text-xs) !important;
-  font-weight: 500 !important;
-  color: var(--text-secondary) !important;
+  font-size: 0.76rem;
+  color: var(--accent-gold);
   word-break: break-all;
 }
 
 .qrBox {
+  background: #ffffff;
+  color: #160d09;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--accent-gold);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.85rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-page);
+  gap: 0.4rem;
+  max-width: 195px;
 }
 
-.qrSvg {
-  display: flex;
-  justify-content: center;
-  background-color: #ffffff;
-  padding: 0.35rem;
-  border-radius: var(--radius-sm);
+.qrSvg svg {
+  display: block;
 }
 
 .qrCaption {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  color: var(--text-muted);
+  font-size: 0.62rem;
+  color: #432b1c;
   text-align: center;
   word-break: break-all;
 }
 
 .evidenceSection {
-  padding: var(--space-5) var(--space-6);
+  padding-top: 1.5rem;
 }
 
 .sectionTitle {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
+  margin: 0 0 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--accent-gold);
 }
 
 .plotRows {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
 }
 
 .plotRow {
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.plotRow:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+  background: rgba(22, 13, 9, 0.58);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
 }
 
 .plotRowHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .plotId {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: 0.92rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--accent-gold);
+}
+
+.farmerCodeChip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  padding: 0.14rem 0.5rem;
+  border-radius: 6px;
 }
 
 .statusBadge {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.15rem 0.55rem;
+  padding: 0.22rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: var(--text-xs);
+  border: 1px solid;
+  font-size: 0.76rem;
   font-weight: 700;
 }
 
-.sentence {
-  margin: 0;
-  font-size: var(--text-sm);
+.glossLine {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.5;
+}
+
+.sentence {
+  margin: 0 0 0.6rem;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
 }
 
 .plotFooter {
@@ -255,87 +242,88 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
+  gap: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.55rem;
 }
 
 .sourcesLine {
-  font-family: var(--font-mono);
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
 .buyerLink {
+  font-size: 0.82rem;
   font-weight: 700;
+  color: var(--accent-gold);
   text-decoration: none;
 }
 
-.buyerLink:hover {
-  text-decoration: underline;
-}
-
 .privacyFooter {
-  padding: var(--space-4) var(--space-6);
-  background-color: var(--bg-subtle);
-  border-top: 1px solid var(--border-subtle);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  margin-top: 1.5rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: rgba(216, 179, 132, 0.07);
+  border: 1px solid rgba(216, 179, 132, 0.24);
+  font-size: 0.82rem;
   color: var(--text-secondary);
+  line-height: 1.55;
 }
 
 .notFoundCard {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  padding: 2rem;
 }
 
 .notFoundTitle {
-  margin: 0;
+  margin: 0 0 0.5rem;
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
+  color: var(--accent-gold);
 }
 
 .notFoundText {
-  margin: 0;
+  margin: 0 0 1rem;
   color: var(--text-secondary);
 }
 
 .notFoundLink {
+  color: var(--accent-gold);
   font-weight: 700;
 }
 
 @media (max-width: 720px) {
-  .page {
-    padding-block: var(--space-3) var(--space-6);
+  .certificate {
+    padding: 1.25rem;
   }
-
-  .certTop,
-  .summarySplit,
-  .evidenceSection,
-  .privacyFooter {
-    padding-inline: var(--space-4);
-  }
-
   .summarySplit {
     grid-template-columns: 1fr;
   }
-
-  .qrBox {
-    max-width: 240px;
-    margin: 0 auto;
+  .kvRow {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
   }
 }
 
 @media print {
   .certificate {
-    box-shadow: none;
-    border-color: #cccccc;
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 1px solid #999999 !important;
+    box-shadow: none !important;
   }
-
-  .buyerLink {
-    display: none;
+  .title,
+  .subtitle,
+  .sectionTitle,
+  .plotId,
+  .kvRow dd,
+  .glossLine,
+  .sentence {
+    color: #111111 !important;
+  }
+  .plotRow {
+    background: #fafafa !important;
+    border: 1px solid #cccccc !important;
   }
 }

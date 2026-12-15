@@ -1,0 +1,153 @@
+.page {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 1.5rem var(--space-4) 3rem;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-serif);
+  font-size: 1.9rem;
+  color: var(--text-primary);
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  max-width: 650px;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.backLink {
+  font-size: 0.84rem;
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.farmerCard {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--accent-gold);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  break-inside: avoid;
+}
+
+.cardBrand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--accent-gold);
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.feeZero {
+  background: rgba(20, 83, 45, 0.5);
+  color: #86efac;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.cardBody {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.qrFrame {
+  background: #ffffff;
+  padding: 0.35rem;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.qrFrame svg {
+  display: block;
+}
+
+.cardMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.farmerId {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: var(--accent-gold);
+}
+
+.farmerName {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.detail {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.consentTag {
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  color: #86efac;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .cardsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .farmerCard {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #222222 !important;
+  }
+  .farmerName,
+  .detail,
+  .farmerId {
+    color: #111111 !important;
+  }
+  .consentTag,
+  .feeZero {
+    color: #155434 !important;
+    background: #e6f3ec !important;
+  }
+}

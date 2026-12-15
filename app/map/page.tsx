@@ -1,5 +1,6 @@
 import { loadExpectedScreens, loadPlots } from '@/lib/fixtures';
-import type { ScreenResult } from '@/lib/rules/types';
+import type { Plot, ScreenResult } from '@/lib/rules/types';
+import { loadWorkspaceSnapshot } from '@/lib/supabase/store';
 import { MapWorkspace } from './draw';
 
 export const dynamic = 'force-dynamic';
@@ -18,17 +19,38 @@ export default async function MapPage({ searchParams }: MapPageProps) {
         ? rawPlotParam[0]
         : undefined;
 
-  const plots = loadPlots();
+  const [snapshot, fixturePlots] = await Promise.all([
+    loadWorkspaceSnapshot(),
+    Promise.resolve(loadPlots()),
+  ]);
   const expectedScreens = loadExpectedScreens();
 
-  const initialScreens: Record<string, ScreenResult> = {};
+  const realPlotsAsStandard: Plot[] = snapshot.plots.map((p) => ({
+    id: p.id,
+    name: p.name,
+    farmId: p.farmId,
+    farmName: p.farmName,
+    areaHa: p.areaHa,
+    geometry: p.geometry,
+    mock: true,
+    hasFarmRecord: p.hasFarmRecord,
+    yieldCapKg: p.yieldCapKg,
+  }));
+
+  const plots: Plot[] = [...realPlotsAsStandard, ...fixturePlots];
+
+  const initialScreens: Record<string, ScreenResult> = {
+    ...snapshot.screensByPlotId,
+  };
   for (const [plotId, record] of Object.entries(expectedScreens)) {
-    initialScreens[plotId] = {
-      plotId: record.plotId,
-      status: record.status,
-      hits: record.hits,
-      checkedAt: record.checkedAt,
-    };
+    if (!initialScreens[plotId]) {
+      initialScreens[plotId] = {
+        plotId: record.plotId,
+        status: record.status,
+        hits: record.hits,
+        checkedAt: record.checkedAt,
+      };
+    }
   }
 
   const matchedQueryPlotId =

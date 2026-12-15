@@ -105,3 +105,26 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **`lib/geo/bounds.ts` & `lib/geo/bounds.test.ts`:** Added pure `computePlotsBounds()`, `getGeometryCentroid()`, and `boundsContainsPoint()` helpers covering `Point`, `Polygon`, and `MultiPolygon` geometries.
 - **`components/MapView.tsx` & `app/map/draw.tsx`:** Initializes MapLibre with `bounds` and `fitBounds` (with padding `{ top: 76, right: 44, bottom: 56, left: 44 }`) over all 8 fixture plots on initial load when no single plot is selected, and re-fits to all 8 plots (`fitAllVersion` + `fitBounds`) whenever `"All (8)"` is clicked after zooming into an individual plot.
 - **Verification (`npm run verify` & `npm run build`):** `lib/geo/bounds.test.ts` and `scripts/check-map.mjs` assert that the computed initial bounds (`[104.112000, -5.132000]..[104.327200, -5.023230]`) contain the centroids of all 8 fixture plots (`P001`–`P008`), alongside clean `npm run verify` and `npm run build` (not deployed).
+
+---
+
+## 6. Competition v2 Transformation (Supabase, 3D Public Experience, Poster Theme, 5 Roles & Maya PRD)
+
+- **Supabase Backend & Security (`supabase/migrations/001_jejaklahan_schema.sql`, `lib/supabase/`, `middleware.ts`):**
+  - Created dedicated `jejaklahan` Supabase project (`whqwqnlyuwcdfkcztpov`, `ap-southeast-1`) with full RLS across 9 tables (`profiles`, `farms`, `farmers`, `plots`, `screenings`, `lots`, `deliveries`, `photos`, `reviews`), Realtime publication on `plots`, `screenings`, `deliveries`, `reviews`, and `plot-photos` storage bucket.
+  - Protected `farmers` PII behind authenticated cooperative/exporter RLS (`anon` has zero read access) under UU PDP; buyer passports and public explorer receive pseudonymous Farmer IDs only.
+  - Seeded real ground-truth Lampung Barat plots (`R01`, `R02` with `2021-06-27` vs `2025-07-11` imagery in `public/evidence/`), Kintamani & Temanggung coffee plots (`C-01`–`C-03`), Luwu cocoa plots (`K-01`–`K-03`), three real export lots (`LOT-KINTAMANI-01`, `LOT-LUWU-COCOA-01`, `LOT-LAMPUNG-BLOCKED`), and 5 pre-seeded Supabase Auth accounts with 1-Tap Judge Demo Login (`POST /api/auth/demo-login`).
+- **Dark-Espresso Visual Identity, 3D Landing & Nano Banana Assets:**
+  - Restyled design tokens (`app/globals.css`, `app/layout.tsx`, `components/AppHeader.tsx`, `components/BrandLogo.tsx`) to match the poster palette (`#160D09` deep espresso, `#D8B384` champagne gold, `#B85032` terracotta) with Cormorant Garamond, Plus Jakarta Sans, and JetBrains Mono.
+  - Generated 3 Nano Banana assets in `public/images/` (`hero-coffee-cocoa.jpg`, `origin-kintamani.jpg`, `origin-luwu.jpg`).
+  - Built 3D satellite terrain hero (`components/HeroTerrain3D.tsx`), interactive R01/R02 comparison slider (`components/BeforeAfterSlider.tsx`), interactive EUDR Cost & ROI calculator (`components/ImpactCalculator.tsx`), and Sharia *Akad Wakalah & Ijarah* (`Rp 0 Farmer Fee`, zero-gharar SHA-256 hash) section on `/` plus `/explore`.
+- **Authenticated Role Workspaces, PWA & Maya PRD Features:**
+  - `/dashboard` & `/dashboard/cards`: Realtime Exporter/Cooperative Hub, Crop/Status/Cooperative filters, Bulk CSV/GeoJSON upload (`/api/plots/bulk`), Printable A4 Farmer QR Cards, and PIN-protected Presenter Reset (`/api/admin/reset`).
+  - `/mapper` & `/api/mapper`: Mobile-first GPS draw or 6-decimal coordinate entry (`<=4 ha` point or polygon), Farmer registration + mandatory UU PDP consent toggle, Farmer QR generation, Gemini field photo check, live satellite screening.
+  - `/collection` & `/api/deliveries`: Farmer ID / QR lookup, harvest kg logging with live `900 kg/ha` yield-cap meter.
+  - `/lots` & `/lots/[lotId]/print`: Dual coffee/cocoa filtering, Sharia transparency banner, hard `409` export refusal on blocked lots, and printable A4 Due Diligence Evidence Pack.
+  - `/review` & `/api/reviews`: Human review queue for yellow plots; structurally blocks clearing Rule R1 red plots (`HTTP 403`).
+  - `/assist` & `lib/sources/gemini.ts`: Bilingual EN/ID toggle and tightened system rule reserving `"screened: no deforestation detected"` strictly for green plots.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `97` tests passed, `check-docs`, `check-fixtures`, `check-map`, `check-export`, `guard` all ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack, all 29 app and API routes compiled cleanly).

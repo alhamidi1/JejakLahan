@@ -13,12 +13,23 @@ import {
 import type { Delivery, Lot, ScreenResult } from '@/lib/rules/types';
 import styles from './lots.module.css';
 
+interface LotMetaEntry {
+  crop: 'coffee' | 'cocoa';
+  hsCode: string;
+  cooperativeName: string;
+  exporterName: string;
+  shariaAkad: string;
+  isExample?: boolean;
+}
+
 interface LotsApiResponse {
   ok: boolean;
   mock: boolean;
   lots: LotEvaluation[];
   deliveries: Delivery[];
   plotSummaries: PlotDeliverySummary[];
+  screensByPlotId?: Record<string, ScreenResult>;
+  lotMetaById?: Record<string, LotMetaEntry>;
   checkedAt: string;
 }
 
@@ -33,11 +44,14 @@ interface DeliveryFeedback {
   message: string;
 }
 
-const SCREENS_BY_PLOT = expectedScreensJson as Record<string, ScreenResult>;
+const FALLBACK_SCREENS = expectedScreensJson as Record<string, ScreenResult>;
 
 export default function LotsPage() {
   const [lots, setLots] = useState<Lot[]>([]);
   const [plotSummaries, setPlotSummaries] = useState<PlotDeliverySummary[]>([]);
+  const [screensByPlot, setScreensByPlot] = useState<Record<string, ScreenResult>>(FALLBACK_SCREENS);
+  const [lotMetaById, setLotMetaById] = useState<Record<string, LotMetaEntry>>({});
+  const [cropFilter, setCropFilter] = useState<'all' | 'coffee' | 'cocoa'>('all');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -62,6 +76,12 @@ export default function LotsPage() {
         if (!active) return;
         setLots(data.lots.map((item) => item.lot));
         setPlotSummaries(data.plotSummaries);
+        if (data.screensByPlotId) {
+          setScreensByPlot(data.screensByPlotId);
+        }
+        if (data.lotMetaById) {
+          setLotMetaById(data.lotMetaById);
+        }
       } catch (err) {
         if (!active) return;
         setLoadError(err instanceof Error ? err.message : 'Unable to load lots');
@@ -76,15 +96,21 @@ export default function LotsPage() {
   }, []);
 
   const evaluatedLots = useMemo(() => {
-    return lots.map((baseLot) => {
-      const removed = removedByLot[baseLot.id] ?? [];
-      let simulatedLot = baseLot;
-      for (const plotId of removed) {
-        simulatedLot = removePlotFromLot(simulatedLot, plotId);
-      }
-      return evaluateLot(simulatedLot, SCREENS_BY_PLOT);
-    });
-  }, [lots, removedByLot]);
+    return lots
+      .filter((lot) => {
+        if (cropFilter === 'all') return true;
+        const meta = lotMetaById[lot.id];
+        return meta ? meta.crop === cropFilter : cropFilter === 'coffee';
+      })
+      .map((baseLot) => {
+        const removed = removedByLot[baseLot.id] ?? [];
+        let simulatedLot = baseLot;
+        for (const plotId of removed) {
+          simulatedLot = removePlotFromLot(simulatedLot, plotId);
+        }
+        return evaluateLot(simulatedLot, screensByPlot);
+      });
+  }, [lots, cropFilter, lotMetaById, removedByLot, screensByPlot]);
 
   function handleSimulateRemove(lotId: string, plotId: string) {
     setRemovedByLot((prev) => {
@@ -128,23 +154,13 @@ export default function LotsPage() {
           checksFailed?: string[];
           blockingPlotIds?: string[];
         } | null;
-        const failedNames =
-          errBody?.checksFailed && errBody.checksFailed.length > 0
-            ? ` (failed checks: ${errBody.checksFailed.join(', ')})`
-            : '';
-        const blockingNames =
-          errBody?.blockingPlotIds &&
-          errBody.blockingPlotIds.length > 0 &&
-          !(errBody.error ?? '').includes(errBody.blockingPlotIds[0])
-            ? ` (blocking plots: ${errBody.blockingPlotIds.join(', ')})`
-            : '';
         setExportFeedback({
           lotId,
           ok: false,
           message:
             errBody?.blockingPlotIds && errBody.blockingPlotIds.length > 0
               ? `The file could not be built. Plot ${errBody.blockingPlotIds.join(', ')} is blocking this shipment.`
-              : `${errBody?.error ?? `The file could not be built (HTTP ${res.status}).`}${blockingNames}${failedNames}`,
+              : errBody?.error ?? `The file could not be built (HTTP ${res.status}).`,
         });
         return;
       }
@@ -158,43 +174,37 @@ export default function LotsPage() {
       };
       const featureCount = parsed.features?.length ?? 0;
 
-      const blob = new Blob([geojsonText], { type: 'application/geo+json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${lotId}-eudr.geojson`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      const blob = new Blob([geojsonText], { type: 'application/geo+json;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${lotId}.geojson`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
 
       setExportFeedback({
         lotId,
         ok: true,
-        message: `File ready: ${lotId}-eudr.geojson, ${featureCount} plots. Give this file to your EU buyer to attach to their Due Diligence Statement.`,
+        message: `Downloaded ${lotId}.geojson (${featureCount} EU GeoJSON features; Point for <=4 ha, Polygon for >4 ha).`,
       });
-    } catch (err) {
+    } catch {
       setExportFeedback({
         lotId,
         ok: false,
-        message:
-          err instanceof Error && err.message
-            ? `The file could not be built. ${err.message}`
-            : 'The file could not be built. Try again.',
+        message: 'Could not reach export endpoint.',
       });
     } finally {
       setExportingLotId(null);
     }
   }
 
-  async function handleDeliverySubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const numericKg = Number(deliveryKg);
-    if (!Number.isFinite(numericKg) || numericKg <= 0) {
-      setDeliveryFeedback({
-        ok: false,
-        message: 'Enter a weight in kilograms.',
-      });
+  async function handleDeliverySubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const kg = Number(deliveryKg);
+    if (!Number.isFinite(kg) || kg <= 0) {
+      setDeliveryFeedback({ ok: false, message: 'Enter a positive kg weight.' });
       return;
     }
 
@@ -204,42 +214,28 @@ export default function LotsPage() {
       const res = await fetch('/api/lots', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          plotId: selectedPlotId,
-          kg: numericKg,
-        }),
+        body: JSON.stringify({ plotId: selectedPlotId, kg }),
       });
-      const body = (await res.json()) as {
-        ok: boolean;
-        remainingKg?: number;
+      const json = (await res.json()) as {
+        ok?: boolean;
         error?: string;
-        summary?: PlotDeliverySummary;
+        remainingKg?: number;
       };
-
-      if (!res.ok || !body.ok) {
+      if (!res.ok || !json.ok) {
         setDeliveryFeedback({
           ok: false,
-          message:
-            body.error ??
-            `Not recorded: ${selectedPlotId} has only ${body.remainingKg ?? 0} kg left this season.`,
+          message: json.error ?? 'Delivery exceeded plot yield cap.',
         });
         return;
       }
-
-      if (body.summary) {
-        setPlotSummaries((prev) =>
-          prev.map((item) => (item.plotId === body.summary!.plotId ? body.summary! : item))
-        );
-      }
-
       setDeliveryFeedback({
         ok: true,
-        message: `Recorded ${numericKg} kg for ${selectedPlotId}. ${body.remainingKg ?? 0} kg left this season.`,
+        message: `Accepted ${kg} kg for ${selectedPlotId}. Remaining cap: ${json.remainingKg} kg.`,
       });
     } catch {
       setDeliveryFeedback({
         ok: false,
-        message: 'The delivery was not recorded. Try again.',
+        message: 'The delivery check failed.',
       });
     } finally {
       setSubmittingDelivery(false);
@@ -251,16 +247,39 @@ export default function LotsPage() {
       <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
           <div>
-            <p className={styles.eyebrow}>Shipments and volume limits</p>
-            <h1 className={styles.title}>Shipments and deliveries</h1>
+            <p className={styles.eyebrow}>COFFEE (HS 0901) &amp; COCOA (HS 1801) EXPORT LOTS</p>
+            <h1 className={styles.title}>Shipments, GeoJSON Export &amp; Evidence Packs</h1>
           </div>
-          <span className={styles.metaBadge}>Demo data</span>
+
+          <div className={styles.cropTabs} role="group" aria-label="Filter lots by commodity">
+            <button
+              type="button"
+              onClick={() => setCropFilter('all')}
+              className={`${styles.filterBtn} ${cropFilter === 'all' ? styles.filterBtnActive : ''}`}
+            >
+              All Lots
+            </button>
+            <button
+              type="button"
+              onClick={() => setCropFilter('coffee')}
+              className={`${styles.filterBtn} ${cropFilter === 'coffee' ? styles.filterBtnActive : ''}`}
+            >
+              Coffee (HS 0901)
+            </button>
+            <button
+              type="button"
+              onClick={() => setCropFilter('cocoa')}
+              className={`${styles.filterBtn} ${cropFilter === 'cocoa' ? styles.filterBtnActive : ''}`}
+            >
+              Cocoa (HS 1801)
+            </button>
+          </div>
         </div>
         <p className={styles.lead}>
-          A shipment can leave only when every plot in it is Ready. JejakLahan checks that each
-          farm has not delivered more coffee this season than its land can produce, then builds the
-          file the EU buyer needs for their Due Diligence Statement (DDS) under the EU
-          Deforestation Regulation (EUDR), which applies from 30 December 2026.
+          A shipment can leave only when every linked plot is Ready. Each lot checks the 900 kg/ha
+          season volume limit (assumption, to be confirmed), enforces transparent Sharia Akad
+          terms (Rp 0 farmer fee), and exports EU-shaped GeoJSON plus a printable Due Diligence
+          Evidence Pack under the EU Deforestation Regulation (EUDR, 30 December 2026).
         </p>
       </header>
 
@@ -274,18 +293,27 @@ export default function LotsPage() {
       ) : null}
 
       <section aria-label="Export lots" className={styles.section}>
-        <h2 className={styles.sectionTitle}>Which shipments can leave</h2>
         <div className={styles.lotsGrid}>
           {evaluatedLots.map((evaluation) => {
             const removed = removedByLot[evaluation.lot.id] ?? [];
             const isReady = evaluation.status === 'READY';
+            const meta = lotMetaById[evaluation.lot.id];
 
             return (
               <article key={evaluation.lot.id} className={styles.lotCard}>
                 <div className={styles.lotHeader}>
                   <div>
-                    <h3 className={styles.lotId}>{evaluation.lot.id}</h3>
+                    <div className={styles.lotTagRow}>
+                      <h2 className={styles.lotId}>{evaluation.lot.id}</h2>
+                      {meta && (
+                        <span className={styles.hsTag}>
+                          {meta.crop === 'cocoa' ? 'Cocoa' : 'Coffee'} &middot; HS {meta.hsCode}
+                        </span>
+                      )}
+                      {meta?.isExample && <span className={styles.exampleTag}>Example fixture</span>}
+                    </div>
                     <p className={styles.lotName}>{evaluation.lot.name}</p>
+                    <p className={styles.lotBuyer}>{evaluation.lot.buyerLabel}</p>
                   </div>
                   <span className={isReady ? styles.badgeReady : styles.badgeBlocked}>
                     <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
@@ -293,17 +321,20 @@ export default function LotsPage() {
                   </span>
                 </div>
 
+                <div className={styles.shariaBar}>
+                  <span>{meta?.shariaAkad ?? 'Akad Wakalah & Ijarah — Rp 0 Farmer Fee'}</span>
+                </div>
+
                 <div className={styles.countsRow}>
                   {evaluation.plotCount} plots: {evaluation.greenCount} ready,{' '}
-                  {evaluation.yellowCount} need a document or a field check, {evaluation.redCount}{' '}
-                  blocked
+                  {evaluation.yellowCount} review, {evaluation.redCount} blocked
                 </div>
 
                 <div className={styles.plotChips}>
                   {evaluation.lot.plotIds.map((pid) => (
                     <Link
                       key={pid}
-                      href={`/map?plot=${encodeURIComponent(pid)}`}
+                      href={`/explore?plot=${encodeURIComponent(pid)}`}
                       className={styles.plotChip}
                     >
                       {pid}
@@ -314,7 +345,7 @@ export default function LotsPage() {
                 {evaluation.blockingPlots.length > 0 ? (
                   <div className={styles.blockingBox}>
                     {evaluation.blockingPlots.map((bp) => {
-                      const screen = SCREENS_BY_PLOT[bp.plotId];
+                      const screen = screensByPlot[bp.plotId];
                       const presentation = screen ? getStatusPresentation(screen) : null;
                       return (
                         <div
@@ -339,7 +370,7 @@ export default function LotsPage() {
                               className={styles.simBtn}
                               onClick={() => handleSimulateRemove(evaluation.lot.id, bp.plotId)}
                             >
-                              What if {bp.plotId} were removed? (a test, nothing is changed)
+                              Demo: remove {bp.plotId} to preview an export
                             </button>
                           </div>
                           <p className={styles.blockingReason}>
@@ -353,29 +384,17 @@ export default function LotsPage() {
 
                 {removed.length > 0 ? (
                   <div className={styles.feedbackOk}>
-                    Test result: without {removed.join(', ')} this shipment would read{' '}
-                    <strong>{isReady ? 'Ready to export' : 'Blocked'}</strong>. Nothing has changed.{' '}
+                    Test preview: removing {removed.join(', ')} makes this lot{' '}
+                    <strong>{isReady ? 'Ready to export' : 'Blocked'}</strong> (real data
+                    unchanged).{' '}
                     <button
                       type="button"
                       className={styles.simBtn}
                       onClick={() => handleResetSimulation(evaluation.lot.id)}
                     >
-                      Undo the test
+                      Undo preview
                     </button>
                   </div>
-                ) : null}
-
-                {!isReady && evaluation.blockingPlots.length > 0 ? (
-                  <p className={styles.exportBlockedNote} role="status">
-                    <strong>Cannot export:</strong> plot{' '}
-                    {evaluation.blockingPlots.map((bp) => bp.plotId).join(', ')} is blocked.{' '}
-                    {SCREENS_BY_PLOT[evaluation.blockingPlots[0].plotId]
-                      ? getStatusPresentation(
-                          SCREENS_BY_PLOT[evaluation.blockingPlots[0].plotId]
-                        ).plainGloss
-                      : evaluation.blockingPlots[0].reason}{' '}
-                    (The full technical sentence stays on the plot&rsquo;s own panel.)
-                  </p>
                 ) : null}
 
                 <div className={styles.actionsRow}>
@@ -383,26 +402,25 @@ export default function LotsPage() {
                     type="button"
                     className={styles.primaryBtn}
                     disabled={!isReady || exportingLotId === evaluation.lot.id}
-                    title={
-                      !isReady
-                        ? `Cannot export: blocked by ${evaluation.blockingPlots
-                            .map((bp) => bp.plotId)
-                            .join(', ')}`
-                        : `Download ${evaluation.lot.id} EU file`
-                    }
                     onClick={() => handleExportEuFile(evaluation.lot.id)}
                   >
                     {exportingLotId === evaluation.lot.id
-                      ? 'Building the file…'
+                      ? 'Building EU GeoJSON…'
                       : isReady
-                        ? 'Download the EU file'
-                        : 'Cannot export yet'}
+                        ? 'Download EU GeoJSON'
+                        : 'Blocked — Cannot Export'}
                   </button>
+                  <Link
+                    href={`/lots/${encodeURIComponent(evaluation.lot.id)}/print`}
+                    className={styles.secondaryBtn}
+                  >
+                    Print Evidence Pack
+                  </Link>
                   <Link
                     href={`/passport/${encodeURIComponent(evaluation.lot.id)}`}
                     className={styles.secondaryBtn}
                   >
-                    Open the shipment passport
+                    QR Passport &rarr;
                   </Link>
                 </div>
               </article>
@@ -413,11 +431,10 @@ export default function LotsPage() {
 
       <section className={styles.section} aria-label="Plot delivery yield caps">
         <div className={styles.yieldHeader}>
-          <h2 className={styles.sectionTitle}>Deliveries and volume limits</h2>
+          <h2 className={styles.sectionTitle}>Yield-Cap Enforcement (900 kg/ha)</h2>
           <p className={styles.lead}>
-            Each plot has a limit for the season, worked out from its real size at 900 kg/ha
-            (assumption, to be confirmed). Enter a delivery below to see the limit enforced. P005
-            has only 450 kg left.
+            Each plot tracks annual delivered weight against its projected area cap (900 kg/ha,
+            assumption to be confirmed).
           </p>
         </div>
 
@@ -442,7 +459,7 @@ export default function LotsPage() {
 
           <div className={styles.field}>
             <label htmlFor="delivery-kg" className={styles.label}>
-              How many kg?
+              Kg to test
             </label>
             <input
               id="delivery-kg"
@@ -456,7 +473,7 @@ export default function LotsPage() {
           </div>
 
           <button type="submit" className={styles.primaryBtn} disabled={submittingDelivery}>
-            {submittingDelivery ? 'Checking the limit…' : 'Record this delivery'}
+            {submittingDelivery ? 'Checking…' : 'Simulate yield-cap check'}
           </button>
         </form>
 
@@ -469,50 +486,36 @@ export default function LotsPage() {
           </div>
         ) : null}
 
-        <div
-          tabIndex={0}
-          role="region"
-          aria-label="Plot delivery yield caps table"
-          className={styles.tableWrap}
-        >
+        <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
                 <th>Plot</th>
-                <th className={styles.numCol}>Size (ha)</th>
-                <th className={styles.numCol}>Delivered so far (kg)</th>
-                <th className={styles.numCol}>Season limit (kg)</th>
-                <th className={styles.numCol}>Left this season (kg)</th>
-                <th>Share of limit used</th>
+                <th>Area (ha)</th>
+                <th>Delivered (kg)</th>
+                <th>Season Cap (kg)</th>
+                <th>Remaining (kg)</th>
+                <th>Utilization</th>
               </tr>
             </thead>
             <tbody>
               {plotSummaries.map((summary) => {
                 const isNearCap = summary.utilizationPct >= 80;
                 return (
-                  <tr key={summary.plotId} className={isNearCap ? styles.highlightRow : undefined}>
-                    <th scope="row" className={styles.plotRowHead}>
+                  <tr key={summary.plotId}>
+                    <td>
                       <strong className={styles.mono}>{summary.plotId}</strong>{' '}
                       <span className={styles.plotRowName}>&mdash; {summary.plotName}</span>
-                    </th>
-                    <td data-label="Area" className={styles.numCell}>
-                      {summary.areaHa.toFixed(2)}
                     </td>
-                    <td data-label="Delivered" className={styles.numCell}>
-                      {summary.deliveredKg} kg
-                    </td>
-                    <td data-label="Yield cap" className={styles.numCell}>
-                      {summary.capKg} kg
-                    </td>
-                    <td data-label="Remaining" className={styles.numCell}>
+                    <td>{summary.areaHa.toFixed(2)}</td>
+                    <td>{summary.deliveredKg} kg</td>
+                    <td>{summary.capKg} kg</td>
+                    <td>
                       <strong>{summary.remainingKg} kg</strong>
                     </td>
-                    <td data-label="Utilization">
+                    <td>
                       <div className={styles.utilCell}>
-                        <div
-                          className={styles.capBarTrack}
-                          aria-label={`${summary.utilizationPct}%`}
-                        >
+                        <div className={styles.capBarTrack}>
                           <div
                             className={isNearCap ? styles.capBarFillWarn : styles.capBarFill}
                             style={{ width: `${Math.min(100, summary.utilizationPct)}%` }}

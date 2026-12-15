@@ -1,0 +1,548 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useLanguage } from '@/components/LanguageProvider';
+import { MapView } from '@/components/MapView';
+import type { CropType, RealPlot, SeedFarm } from '@/lib/data/seed';
+import { getStatusLabelByLang, getStatusStyle } from '@/lib/format/status';
+import { computePolygonAreaHa, roundCoord } from '@/lib/geo/area';
+import type { GeoJsonGeometry, PlotStatus, ScreenResult } from '@/lib/rules/types';
+import styles from '../app/mapper/mapper.module.css';
+
+function parseCoordinateLines(raw: string): Array<[number, number]> {
+  const lines = raw
+    .split(/\r?\n|;/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const pts: Array<[number, number]> = [];
+  for (const line of lines) {
+    const parts = line.split(/[,\s]+/).map((p) => Number(p.trim()));
+    if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) continue;
+    const [a, b] = parts;
+    // Accept either "lat, lon" (Indonesian field convention: -9..6, 95..141) or "lon, lat"
+    if (Math.abs(a) <= 15 && b >= 90 && b <= 145) {
+      pts.push([roundCoord(b, 6), roundCoord(a, 6)]);
+    } else {
+      pts.push([roundCoord(a, 6), roundCoord(b, 6)]);
+    }
+  }
+  return pts;
+}
+
+export default function MapperClient({
+  farms,
+  existingPlots,
+  initialScreens,
+}: {
+  farms: SeedFarm[];
+  existingPlots: RealPlot[];
+  initialScreens: Record<string, ScreenResult>;
+}) {
+  const { lang } = useLanguage();
+  const [captureMode, setCaptureMode] = useState<'draw' | 'coords'>('coords');
+  const [draftCorners, setDraftCorners] = useState<Array<[number, number]>>([]);
+  const [coordsText, setCoordsText] = useState<string>(
+    '-8.232150, 115.325410\n-8.232150, 115.326520\n-8.231210, 115.326520\n-8.231210, 115.325410'
+  );
+  const [singlePointAreaHa, setSinglePointAreaHa] = useState<number>(1.8);
+
+  const [plotName, setPlotName] = useState('Kintamani North Ridge #04');
+  const [farmerName, setFarmerName] = useState('');
+  const [farmerPhone, setFarmerPhone] = useState('');
+  const [crop, setCrop] = useState<CropType>('coffee');
+  const [farmId, setFarmId] = useState(farms[1]?.id ?? farms[0]?.id ?? 'FARM-KINTAMANI');
+  const [plantingYear, setPlantingYear] = useState<number>(2017);
+  const [consentSigned, setConsentSigned] = useState<boolean>(false);
+
+  const [photoChecking, setPhotoChecking] = useState(false);
+  const [photoResult, setPhotoResult] = useState<{
+    class: string;
+    reason: string;
+    visible_evidence: string;
+  } | null>(null);
+  const [photoMessage, setPhotoMessage] = useState<string | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedResult, setSavedResult] = useState<{
+    farmerId: string;
+    plotId: string;
+    areaHa: number;
+    yieldCapKg: number;
+    status: PlotStatus;
+    headlineSentence: string;
+    qrSvg: string;
+  } | null>(null);
+
+  const parsedCoordPoints = useMemo(() => parseCoordinateLines(coordsText), [coordsText]);
+  const activePoints = captureMode === 'draw' ? draftCorners : parsedCoordPoints;
+
+  const computedAreaHa = useMemo(() => {
+    if (activePoints.length >= 3) {
+      return Number(computePolygonAreaHa([...activePoints, activePoints[0]]).toFixed(4));
+    }
+    if (activePoints.length === 1) {
+      return singlePointAreaHa;
+    }
+    return 0;
+  }, [activePoints, singlePointAreaHa]);
+
+  const mapPreviewPlots = useMemo(
+    () =>
+      existingPlots.slice(0, 8).map((p) => ({
+        id: p.id,
+        name: p.name,
+        farmId: p.farmId,
+        farmName: p.farmName,
+        areaHa: p.areaHa,
+        geometry: p.geometry,
+        mock: true as const,
+      })),
+    [existingPlots]
+  );
+
+  function handleUseMyGps() {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported on this browser; paste 6-decimal GPS coordinates instead.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lon = roundCoord(pos.coords.longitude, 6);
+        const lat = roundCoord(pos.coords.latitude, 6);
+        if (captureMode === 'draw') {
+          setDraftCorners((prev) => [...prev, [lon, lat]]);
+        } else {
+          setCoordsText(`${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+        }
+      },
+      () => {
+        setError('Could not read GPS location. Tap corners on the map or enter coordinates manually.');
+      }
+    );
+  }
+
+  function handleLoadBlockedTestPreset() {
+    setCaptureMode('coords');
+    setCoordsText(
+      '-5.302900, 104.066300\n-5.302900, 104.068300\n-5.300900, 104.068300\n-5.300900, 104.066300'
+    );
+    setPlotName('Lampung Test Clearing Check');
+    setCrop('coffee');
+    setFarmId('FARM-LAMPUNG');
+  }
+
+  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoChecking(true);
+    setPhotoMessage(null);
+    setPhotoResult(null);
+
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result ?? ''));
+        r.onerror = () => reject(new Error('Failed reading image'));
+        r.readAsDataURL(file);
+      });
+      const base64 = dataUrl.split(',')[1] ?? '';
+      const capturedAt = new Date().toISOString().slice(0, 10);
+      const res = await fetch('/api/photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: base64,
+          mimeType: file.type || 'image/jpeg',
+          capturedAt,
+          uploadedAt: capturedAt,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        data?: { class: string; reason: string; visible_evidence: string } | null;
+      };
+      if (json.ok && json.data) {
+        setPhotoResult(json.data);
+        setPhotoMessage('Gemini field-photo check attached (note: a 2026 photo never clears R1/R2).');
+      } else {
+        setPhotoMessage(json.message ?? 'Photo check unavailable right now.');
+      }
+    } catch {
+      setPhotoMessage('Photo check failed.');
+    } finally {
+      setPhotoChecking(false);
+    }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!consentSigned) {
+      setError('Confirm smallholder UU PDP consent before saving.');
+      return;
+    }
+
+    if (activePoints.length === 2 || activePoints.length === 0) {
+      setError('Enter 1 GPS point (for plots <= 4 ha) or at least 3 polygon corners.');
+      return;
+    }
+
+    const geometry: GeoJsonGeometry =
+      activePoints.length === 1
+        ? { type: 'Point', coordinates: activePoints[0] }
+        : {
+            type: 'Polygon',
+            coordinates: [[...activePoints, activePoints[0]]],
+          };
+
+    if (geometry.type === 'Point' && singlePointAreaHa > 4) {
+      setError('EUDR allows a single GPS point ONLY for plots up to 4 ha. Draw a polygon for > 4 ha.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/mapper', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plotName,
+          farmerName,
+          farmerPhone,
+          crop,
+          farmId,
+          plantingYear,
+          consentSigned,
+          geometry,
+          areaHa: geometry.type === 'Point' ? singlePointAreaHa : computedAreaHa,
+          ...(photoResult ? { photoData: photoResult } : {}),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        farmerId?: string;
+        plotId?: string;
+        areaHa?: number;
+        yieldCapKg?: number;
+        status?: PlotStatus;
+        headlineSentence?: string;
+        qrSvg?: string;
+      };
+
+      if (!res.ok || !json.ok || !json.plotId || !json.status) {
+        setError(json.error ?? 'Failed to save & screen plot.');
+        return;
+      }
+
+      setSavedResult({
+        farmerId: json.farmerId ?? 'F-NEW',
+        plotId: json.plotId,
+        areaHa: json.areaHa ?? computedAreaHa,
+        yieldCapKg: json.yieldCapKg ?? Math.round(computedAreaHa * 900),
+        status: json.status,
+        headlineSentence: json.headlineSentence ?? '',
+        qrSvg: json.qrSvg ?? '',
+      });
+    } catch {
+      setError('Network error saving field plot.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const savedStyle = savedResult ? getStatusStyle(savedResult.status) : null;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>MOBILE FIELD APP · VILLAGE MAPPER</p>
+          <h1 className={styles.title}>
+            {lang === 'id'
+              ? 'Petakan Lahan & Daftarkan Petani (UU PDP)'
+              : 'Map Smallholder Plot & Register Farmer'}
+          </h1>
+          <p className={styles.sub}>
+            {lang === 'id'
+              ? 'Tap sudut pada peta atau tempel koordinat 6-desimal. Tersimpan langsung ke Supabase dan tampil di dasbor eksportir dalam detik.'
+              : 'Tap corners on the map or paste 6-decimal GPS coordinates. Saves to Supabase, generates a Farmer QR ID, and screens satellite history live.'}
+          </p>
+        </div>
+
+        <div className={styles.modeSwitch}>
+          <button
+            type="button"
+            onClick={() => setCaptureMode('coords')}
+            className={`${styles.modeBtn} ${captureMode === 'coords' ? styles.modeBtnActive : ''}`}
+          >
+            Paste GPS (6 Decimals)
+          </button>
+          <button
+            type="button"
+            onClick={() => setCaptureMode('draw')}
+            className={`${styles.modeBtn} ${captureMode === 'draw' ? styles.modeBtnActive : ''}`}
+          >
+            Tap Corners on Map
+          </button>
+        </div>
+      </header>
+
+      <div className={styles.grid}>
+        {/* Left: Geometry Capture */}
+        <section className={styles.captureCard}>
+          <div className={styles.mapWrap}>
+            <MapView
+              plots={mapPreviewPlots}
+              screensByPlotId={initialScreens}
+              selectedPlotId={null}
+              zoomToSelected={false}
+              onSelectPlot={() => {}}
+              drawMode={captureMode === 'draw'}
+              draftCorners={activePoints}
+              onAddCorner={(coord) => {
+                setCaptureMode('draw');
+                setDraftCorners((prev) => [...prev, coord]);
+              }}
+            />
+          </div>
+
+          <div className={styles.captureToolbar}>
+            <button type="button" onClick={handleUseMyGps} className={styles.toolBtn}>
+              Use My Phone GPS
+            </button>
+            <button type="button" onClick={handleLoadBlockedTestPreset} className={styles.toolBtn}>
+              Test R01 Clearing Coordinates
+            </button>
+            {captureMode === 'draw' && draftCorners.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDraftCorners([])}
+                className={styles.clearBtn}
+              >
+                Clear ({draftCorners.length})
+              </button>
+            )}
+          </div>
+
+          {captureMode === 'coords' && (
+            <label className={styles.coordsBox}>
+              <span>
+                Coordinates (one <code>lat, lon</code> per line; 1 point allowed for &le; 4 ha, or
+                3+ polygon corners)
+              </span>
+              <textarea
+                rows={4}
+                value={coordsText}
+                onChange={(e) => setCoordsText(e.target.value)}
+                className={styles.textarea}
+              />
+            </label>
+          )}
+
+          {activePoints.length === 1 && (
+            <label className={styles.field}>
+              <span>Estimated plot hectares (single point allowed up to 4 ha)</span>
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="4"
+                value={singlePointAreaHa}
+                onChange={(e) => setSinglePointAreaHa(Number(e.target.value))}
+                className={styles.input}
+              />
+            </label>
+          )}
+
+          <div className={styles.areaReadout}>
+            <span>Equal-area projection:</span>
+            <strong>
+              {computedAreaHa > 0
+                ? `${computedAreaHa.toFixed(2)} ha · Cap ${Math.round(computedAreaHa * 900)} kg/yr`
+                : 'Add 1 point or 3+ corners'}
+            </strong>
+          </div>
+        </section>
+
+        {/* Right: Farmer Registration + Photo + Submit */}
+        <section className={styles.formCard}>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <label className={styles.field}>
+              <span>Plot Name</span>
+              <input
+                type="text"
+                required
+                value={plotName}
+                onChange={(e) => setPlotName(e.target.value)}
+                className={styles.input}
+              />
+            </label>
+
+            <div className={styles.twoCol}>
+              <label className={styles.field}>
+                <span>Farmer Full Name (Private UU PDP)</span>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Pak Ahmad Fauzi"
+                  value={farmerName}
+                  onChange={(e) => setFarmerName(e.target.value)}
+                  className={styles.input}
+                />
+              </label>
+
+              <label className={styles.field}>
+                <span>Farmer Phone (Optional)</span>
+                <input
+                  type="tel"
+                  placeholder="+62-812-..."
+                  value={farmerPhone}
+                  onChange={(e) => setFarmerPhone(e.target.value)}
+                  className={styles.input}
+                />
+              </label>
+            </div>
+
+            <div className={styles.threeCol}>
+              <label className={styles.field}>
+                <span>Commodity</span>
+                <select
+                  value={crop}
+                  onChange={(e) => setCrop(e.target.value as CropType)}
+                  className={styles.input}
+                >
+                  <option value="coffee">Coffee (HS 0901)</option>
+                  <option value="cocoa">Cocoa (HS 1801)</option>
+                </select>
+              </label>
+
+              <label className={styles.field}>
+                <span>Cooperative / BUMDes</span>
+                <select
+                  value={farmId}
+                  onChange={(e) => setFarmId(e.target.value)}
+                  className={styles.input}
+                >
+                  {farms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.cooperativeName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className={styles.field}>
+                <span>Planting Year</span>
+                <input
+                  type="number"
+                  min={1960}
+                  max={2026}
+                  value={plantingYear}
+                  onChange={(e) => setPlantingYear(Number(e.target.value))}
+                  className={styles.input}
+                />
+              </label>
+            </div>
+
+            <div className={styles.photoBox}>
+              <label className={styles.field}>
+                <span>Field Photo + Gemini Vision Check (Optional, R5)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoUpload}
+                  className={styles.fileInput}
+                />
+              </label>
+              {photoChecking && <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>}
+              {photoResult && (
+                <p className={styles.photoResult}>
+                  Class: <strong>{photoResult.class}</strong> &mdash; {photoResult.reason}
+                </p>
+              )}
+              {photoMessage && <p className={styles.photoNote}>{photoMessage}</p>}
+            </div>
+
+            <label className={styles.consentRow}>
+              <input
+                type="checkbox"
+                checked={consentSigned}
+                onChange={(e) => setConsentSigned(e.target.checked)}
+                className={styles.checkbox}
+              />
+              <span>
+                <strong>UU PDP Farmer Consent:</strong> I explained to the farmer that GPS boundary
+                coordinates and a pseudonymous Farmer ID are shared for EUDR checks, while their
+                personal name and phone stay private inside the cooperative, at Rp 0 cost to them.
+              </span>
+            </label>
+
+            {error && (
+              <div role="alert" className={styles.errorBanner}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={!consentSigned || submitting}
+              className={styles.submitBtn}
+            >
+              {submitting
+                ? 'Screening Live via Satellite (<15s)...'
+                : 'Save Plot, Generate Farmer QR & Screen Live'}
+            </button>
+          </form>
+
+          {savedResult && savedStyle && (
+            <div
+              className={styles.resultCard}
+              style={{
+                borderColor: savedStyle.borderHex,
+                backgroundColor: savedStyle.bgHex,
+              }}
+            >
+              <div className={styles.resultHead}>
+                <div>
+                  <span className={styles.resultBadge} style={{ color: savedStyle.colorHex }}>
+                    {savedStyle.symbol} {getStatusLabelByLang(savedResult.status, lang)}
+                  </span>
+                  <h3>
+                    Plot {savedResult.plotId} &middot; Farmer {savedResult.farmerId}
+                  </h3>
+                  <p>
+                    {savedResult.areaHa.toFixed(2)} ha &middot; Yield cap {savedResult.yieldCapKg} kg
+                  </p>
+                </div>
+                {savedResult.qrSvg && (
+                  <div
+                    className={styles.farmerQr}
+                    dangerouslySetInnerHTML={{ __html: savedResult.qrSvg }}
+                  />
+                )}
+              </div>
+              <p className={styles.resultSentence}>{savedResult.headlineSentence}</p>
+              <div className={styles.resultActions}>
+                <Link href="/dashboard" className={styles.resultLink}>
+                  View Live on Exporter Desk &rarr;
+                </Link>
+                <Link
+                  href={`/collection?farmerId=${encodeURIComponent(savedResult.farmerId)}`}
+                  className={styles.resultLink}
+                >
+                  Log Harvest at Collection Point &rarr;
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

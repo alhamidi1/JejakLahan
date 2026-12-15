@@ -14,28 +14,90 @@ import {
   tryAddDelivery,
 } from '@/lib/lots';
 import { DeliveryRequestSchema, stripConfidence } from '@/lib/schemas';
+import { loadWorkspaceSnapshot } from '@/lib/supabase/store';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const lots = loadLots();
-  const plots = loadPlots();
-  const deliveries = loadDeliveries();
-  const screens = loadExpectedScreens();
+  const snapshot = await loadWorkspaceSnapshot();
+  const exampleLots = loadLots();
+  const examplePlots = loadPlots();
+  const exampleDeliveries = loadDeliveries();
+  const exampleScreens = loadExpectedScreens();
 
-  const evaluatedLots = lots.map((lot) => evaluateLot(lot, screens));
-  const plotSummaries = plots.map((plot) =>
-    getPlotDeliverySummary(plot, deliveries)
+  const mergedScreens = {
+    ...exampleScreens,
+    ...snapshot.screensByPlotId,
+  };
+
+  const realEvaluated = snapshot.lots.map((l) =>
+    evaluateLot(
+      {
+        id: l.id,
+        name: l.name,
+        buyerLabel: l.buyerLabel,
+        plotIds: l.plotIds,
+        mock: true,
+      },
+      mergedScreens
+    )
   );
+  const exampleEvaluated = exampleLots.map((lot) => evaluateLot(lot, mergedScreens));
+
+  const realStandardPlots = snapshot.plots.map((p) => ({
+    id: p.id,
+    name: p.name,
+    farmId: p.farmId,
+    farmName: p.farmName,
+    areaHa: p.areaHa,
+    geometry: p.geometry,
+    mock: true as const,
+    hasFarmRecord: p.hasFarmRecord,
+    yieldCapKg: p.yieldCapKg,
+  }));
+
+  const realSummaries = realStandardPlots.map((plot) =>
+    getPlotDeliverySummary(plot, snapshot.deliveries)
+  );
+  const exampleSummaries = examplePlots.map((plot) =>
+    getPlotDeliverySummary(plot, exampleDeliveries)
+  );
+
+  const lotMetaById = Object.fromEntries([
+    ...snapshot.lots.map((l) => [
+      l.id,
+      {
+        crop: l.crop,
+        hsCode: l.hsCode,
+        cooperativeName: l.cooperativeName,
+        exporterName: l.exporterName,
+        shariaAkad: l.shariaAkad,
+        isExample: l.isExample,
+      },
+    ]),
+    ...exampleLots.map((l) => [
+      l.id,
+      {
+        crop: 'coffee' as const,
+        hsCode: '0901',
+        cooperativeName: 'Example Fixture Coop',
+        exporterName: 'PT Nusantara Origin Exports (Example)',
+        shariaAkad: 'Akad Wakalah & Ijarah — Rp 0 Farmer Fee',
+        isExample: true,
+      },
+    ]),
+  ]);
 
   return NextResponse.json(
     stripConfidence({
       ok: true,
-      mock: true,
-      lots: evaluatedLots,
-      deliveries,
-      plotSummaries,
-      checkedAt: FIXTURE_RECORDED_AT,
+      mock: snapshot.source === 'fallback',
+      lots: [...realEvaluated, ...exampleEvaluated],
+      deliveries: [...snapshot.deliveries, ...exampleDeliveries],
+      plotSummaries: [...realSummaries, ...exampleSummaries],
+      screensByPlotId: mergedScreens,
+      lotMetaById,
+      checkedAt: new Date().toISOString().slice(0, 10),
     }),
     { status: 200 }
   );

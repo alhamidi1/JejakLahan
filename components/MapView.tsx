@@ -26,6 +26,7 @@ export interface MapViewProps {
   draftCorners: Array<[number, number]>;
   onAddCorner?: (coord: [number, number]) => void;
   fitAllVersion?: number;
+  enable3D?: boolean;
 }
 
 const DEFAULT_CENTER: [number, number] = [104.22, -5.08];
@@ -118,6 +119,7 @@ export function MapView({
   draftCorners,
   onAddCorner,
   fitAllVersion = 0,
+  enable3D = false,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -172,6 +174,13 @@ export function MapView({
               tileSize: 256,
               maxzoom: 18,
               attribution: ESRI_ATTRIBUTION,
+            },
+            'terrain-dem': {
+              type: 'raster-dem',
+              tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+              tileSize: 256,
+              maxzoom: 14,
+              encoding: 'terrarium',
             },
           },
           layers: [
@@ -433,6 +442,22 @@ export function MapView({
       });
     }
   }, [mapReady, drawMode, draftCorners]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    try {
+      if (enable3D) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.45 });
+        map.easeTo({ pitch: 56, bearing: -18, duration: 900 });
+      } else {
+        map.setTerrain(null);
+        map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+      }
+    } catch {
+      // Fallback safely if WebGL DEM isn't supported
+    }
+  }, [mapReady, enable3D]);
 
   return (
     <div className={styles.mapFrame}>

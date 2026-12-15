@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getLotById, loadExpectedScreens, loadFarms, loadPlots } from '@/lib/fixtures';
 import { buildLotExport, validateExportGeoJSON } from '@/lib/geo/export';
 import { evaluateLot } from '@/lib/lots';
 import { stripConfidence } from '@/lib/schemas';
+import { loadAnyLotAndDataForExportOrPassport } from '@/lib/supabase/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const lot = getLotById(lotId);
+  const { lot, plots, farms, screens } = await loadAnyLotAndDataForExportOrPassport(lotId);
   if (!lot) {
     return NextResponse.json(
       { ok: false, error: `Lot "${lotId}" not found` },
@@ -25,9 +25,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const plots = loadPlots();
-  const farms = loadFarms();
-  const screens = loadExpectedScreens();
   const evaluation = evaluateLot(lot, screens);
 
   if (evaluation.status !== 'READY') {

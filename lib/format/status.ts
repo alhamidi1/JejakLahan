@@ -2,43 +2,76 @@ import type { PlotStatus, RuleHit, RuleId, ScreenResult } from '@/lib/rules/type
 
 export interface StatusStyle {
   badgeLabel: string;
+  badgeLabelId: string;
   displayLabel: string;
+  displayLabelId: string;
   symbol: string;
   colorHex: string;
   bgHex: string;
   borderHex: string;
   mapHex: string;
+  extrusionHex: string;
 }
 
 const STATUS_STYLE_MAP: Record<PlotStatus, StatusStyle> = {
   green: {
     badgeLabel: 'Screened',
+    badgeLabelId: 'Terverifikasi',
     displayLabel: 'Ready',
+    displayLabelId: 'Siap Ekspor',
     symbol: '✓',
-    colorHex: '#155434',
-    bgHex: '#e6f3ec',
-    borderHex: '#9ac9b0',
-    mapHex: '#1d8a52',
+    colorHex: '#4ADE80',
+    bgHex: 'rgba(20, 83, 45, 0.35)',
+    borderHex: 'rgba(74, 222, 128, 0.42)',
+    mapHex: '#22C55E',
+    extrusionHex: '#34D399',
   },
   yellow: {
     badgeLabel: 'Review required',
+    badgeLabelId: 'Perlu Tinjauan',
     displayLabel: 'Needs a document or a field check',
+    displayLabelId: 'Butuh dokumen atau cek lapangan',
     symbol: '!',
-    colorHex: '#7a4b0b',
-    bgHex: '#fbf2dc',
-    borderHex: '#e4c17a',
-    mapHex: '#d98a12',
+    colorHex: '#FBBF24',
+    bgHex: 'rgba(120, 53, 15, 0.38)',
+    borderHex: 'rgba(251, 191, 36, 0.45)',
+    mapHex: '#F59E0B',
+    extrusionHex: '#FBBF24',
   },
   red: {
     badgeLabel: 'Blocked',
+    badgeLabelId: 'Diblokir',
     displayLabel: 'Blocked',
+    displayLabelId: 'Diblokir',
     symbol: '×',
-    colorHex: '#8d2420',
-    bgHex: '#fae8e6',
-    borderHex: '#e4a49f',
-    mapHex: '#cf3a33',
+    colorHex: '#F87171',
+    bgHex: 'rgba(127, 29, 29, 0.4)',
+    borderHex: 'rgba(248, 113, 113, 0.45)',
+    mapHex: '#EF4444',
+    extrusionHex: '#F87171',
   },
 };
+
+export function getStatusStyle(status: PlotStatus): StatusStyle {
+  return STATUS_STYLE_MAP[status];
+}
+
+export function isStatusReady(status: PlotStatus): boolean {
+  return status === 'green';
+}
+
+export function isStatusReview(status: PlotStatus): boolean {
+  return status === 'yellow';
+}
+
+export function isStatusBlocked(status: PlotStatus): boolean {
+  return status === 'red';
+}
+
+export function getStatusLabelByLang(status: PlotStatus, lang: 'en' | 'id' = 'en'): string {
+  const s = STATUS_STYLE_MAP[status];
+  return lang === 'id' ? s.displayLabelId : s.displayLabel;
+}
 
 export interface FormattedRuleHit {
   rule: RuleId;

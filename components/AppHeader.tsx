@@ -1,204 +1,261 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, type ChangeEvent } from 'react';
+import BrandLogo from '@/components/BrandLogo';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { UserRole } from '@/lib/data/seed';
+import type { AppMode } from '@/lib/env';
 import styles from './AppHeader.module.css';
 
-export interface AppHeaderProps {
-  env: {
-    mode: string;
-    missing: string[];
-    missingSources: string[];
+interface EnvBannerInfo {
+  mode: AppMode;
+  missing: string[];
+  missingSources: string[];
+}
+
+export interface HeaderUserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  orgName: string;
+}
+
+const ROLE_LABELS: Record<UserRole, { en: string; id: string; home: string }> = {
+  exporter: { en: 'Exporter Desk', id: 'Eksportir', home: '/dashboard' },
+  cooperative: { en: 'Cooperative / BUMDes', id: 'Koperasi / BUMDes', home: '/dashboard?tab=cooperative' },
+  mapper: { en: 'Village Mapper', id: 'Pemeta Lahan', home: '/mapper' },
+  collection_point: { en: 'Collection Point', id: 'Titik Kumpul', home: '/collection' },
+  reviewer: { en: 'Compliance Reviewer', id: 'Peninjau Kepatuhan', home: '/review' },
+};
+
+export default function AppHeader({
+  env,
+  initialProfile,
+}: {
+  env: EnvBannerInfo;
+  initialProfile: HeaderUserProfile | null;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { lang, setLang, t } = useLanguage();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
+
+  const isActive = (href: string) => {
+    const base = href.split('?')[0];
+    if (base === '/') return pathname === '/';
+    return pathname === base || pathname.startsWith(`${base}/`);
   };
-}
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Overview', matchPrefix: false },
-  { href: '/map', label: 'Map', matchPrefix: true },
-  { href: '/lots', label: 'Lots', matchPrefix: true },
-  { href: '/assist', label: 'Assist', matchPrefix: true },
-  { href: '/how', label: 'How it works', matchPrefix: true },
-  { href: '/passport/LOT-DEMO-A', label: 'Passport', matchPrefix: '/passport' },
-] as const;
+  const publicLinks = [
+    { href: '/', label: t('navOverview') },
+    { href: '/explore', label: t('navExplore') },
+    { href: '/passport/LOT-KINTAMANI-01', label: t('navPassport') },
+    { href: '/how', label: t('navHow') },
+    { href: '/assist', label: t('navAssist') },
+  ];
 
-function isRouteActive(pathname: string, item: (typeof NAV_ITEMS)[number]): boolean {
-  if (typeof item.matchPrefix === 'string') {
-    return pathname.startsWith(item.matchPrefix);
-  }
-  if (!item.matchPrefix) {
-    return pathname === item.href;
-  }
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
-}
+  const workspaceLinks = [
+    { href: '/dashboard', label: t('navDashboard') },
+    { href: '/map', label: t('navMap') },
+    { href: '/mapper', label: t('navMapper') },
+    { href: '/collection', label: t('navCollection') },
+    { href: '/lots', label: t('navLots') },
+    { href: '/review', label: t('navReview') },
+    { href: '/assist', label: t('navAssist') },
+  ];
 
-export function AppHeader({ env }: AppHeaderProps) {
-  const pathname = usePathname() || '/';
-  const mobileMenuRef = useRef<HTMLUListElement | null>(null);
-  const hasMissing = env.missing.length > 0;
-  const isPassportRoute = pathname.startsWith('/passport');
+  const navLinks = initialProfile ? workspaceLinks : publicLinks;
 
-  function closeMobileMenu() {
-    const el = mobileMenuRef.current as (HTMLUListElement & { hidePopover?: () => void }) | null;
-    if (el && typeof el.hidePopover === 'function') {
-      try {
-        el.hidePopover();
-      } catch {
-        // Ignore if already closed.
+  async function handleRoleSwitch(e: ChangeEvent<HTMLSelectElement>) {
+    const nextRole = e.target.value as UserRole;
+    if (!nextRole || switchingRole) return;
+    setSwitchingRole(true);
+    try {
+      const res = await fetch('/api/auth/demo-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      if (res.ok) {
+        const target = ROLE_LABELS[nextRole]?.home ?? '/dashboard';
+        router.push(target);
+        router.refresh();
       }
+    } finally {
+      setSwitchingRole(false);
     }
   }
 
-  if (isPassportRoute) {
-    return (
-      <header className={styles.passportHeader}>
-        <div className={styles.passportInner}>
-          <div className={styles.brandGroup}>
-            <Link href="/" className={styles.brand}>
-              <span className={styles.brandMark} aria-hidden="true">
-                JL
-              </span>
-              <span className={styles.brandWord}>JejakLahan</span>
-            </Link>
-            <span className={styles.demoTag}>Demo data</span>
-          </div>
-
-          <Link href="/" className={styles.passportBackLink}>
-            Back to the app &rarr;
-          </Link>
-        </div>
-      </header>
-    );
+  async function handleSignOut() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setDrawerOpen(false);
+    router.push('/');
+    router.refresh();
   }
 
-  const statusPillLabel =
-    env.mode === 'cached'
-      ? 'Demo data · saved results'
-      : hasMissing
-        ? `Demo data · ${env.mode}`
-        : `Live · ${env.mode}`;
+  const modeBadgeText =
+    env.mode === 'live'
+      ? lang === 'id'
+        ? 'Satelit Langsung'
+        : 'Live Satellite'
+      : lang === 'id'
+      ? 'Cadangan Demo'
+      : 'Cached Backup';
 
   return (
     <header className={styles.header}>
-      <div className={styles.headerInner}>
-        <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true">
-            JL
-          </span>
-          <span className={styles.brandWord}>JejakLahan</span>
+      <div className={styles.inner}>
+        <Link href={initialProfile ? '/dashboard' : '/'} className={styles.brand}>
+          <BrandLogo compact />
         </Link>
 
-        <nav className={styles.desktopNav} aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => {
-            const active = isRouteActive(pathname, item);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={styles.navLink}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className={styles.nav} aria-label="Primary navigation">
+          {navLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`${styles.navLink} ${isActive(item.href) ? styles.navLinkActive : ''}`}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        <div className={styles.rightControls}>
-          <button
-            type="button"
-            className={hasMissing ? styles.statusPillWarn : styles.statusPillLive}
-            popoverTarget="jl-env-popover"
-            aria-label="Inspect data mode and source key status"
-          >
-            <span
-              className={hasMissing ? styles.dotWarn : styles.dotLive}
-              aria-hidden="true"
-            />
-            <span>{statusPillLabel}</span>
-          </button>
-
-          <div
-            id="jl-env-popover"
-            popover="auto"
-            className={styles.envPopover}
-            role="status"
-            aria-live="polite"
-          >
-            <div className={styles.popoverHeader}>
-              <span className={styles.popoverTitle}>Data status</span>
-              <span className={styles.demoTag}>Demo data</span>
-            </div>
-            <p className={styles.popoverLine}>
-              {env.mode === 'cached' ? (
-                <>
-                  <strong>Results:</strong> saved demo data (not a live check)
-                </>
-              ) : (
-                <>
-                  <strong>Mode:</strong> <code className={styles.mono}>{env.mode}</code>
-                </>
-              )}
-            </p>
-            {hasMissing ? (
-              <>
-                <p className={styles.popoverLine}>
-                  <strong>Missing keys:</strong>{' '}
-                  <code className={styles.mono}>{env.missing.join(', ')}</code>
-                </p>
-                <p className={styles.popoverMuted}>
-                  {env.missingSources.join(', ')} unavailable; fixture records and cached screening
-                  results remain active. Missing sources are never treated as a pass.
-                </p>
-              </>
-            ) : (
-              <p className={styles.popoverMuted}>
-                All data sources are set up. Results on this demo come from saved data.
-              </p>
-            )}
+        <div className={styles.right}>
+          <div className={styles.langToggle} role="group" aria-label="Language switch">
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`${styles.langBtn} ${lang === 'en' ? styles.langBtnActive : ''}`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('id')}
+              className={`${styles.langBtn} ${lang === 'id' ? styles.langBtnActive : ''}`}
+            >
+              ID
+            </button>
           </div>
+
+          <span
+            className={`${styles.modePill} ${
+              env.mode === 'live' ? styles.modeLive : styles.modeCached
+            }`}
+            title={
+              env.missing.length > 0
+                ? `Missing keys: ${env.missing.join(', ')}`
+                : 'Live satellite & Gemini endpoints ready'
+            }
+          >
+            <span className={styles.modeDot} aria-hidden="true" />
+            {modeBadgeText}
+          </span>
+
+          {initialProfile ? (
+            <div className={styles.roleControls}>
+              <select
+                aria-label={t('roleSwitcherLabel')}
+                className={styles.roleSelect}
+                value={initialProfile.role}
+                disabled={switchingRole}
+                onChange={handleRoleSwitch}
+              >
+                {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                  <option key={roleKey} value={roleKey}>
+                    {lang === 'id' ? ROLE_LABELS[roleKey].id : ROLE_LABELS[roleKey].en}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={handleSignOut} className={styles.signOutBtn}>
+                {t('navSignOut')}
+              </button>
+            </div>
+          ) : (
+            <Link href="/login" className={styles.ctaBtn}>
+              {t('navSignIn')}
+            </Link>
+          )}
 
           <button
             type="button"
             className={styles.menuButton}
-            popoverTarget="jl-mobile-nav"
-            aria-controls="jl-mobile-nav"
-            aria-label="Open navigation menu"
+            aria-expanded={drawerOpen}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => setDrawerOpen((prev) => !prev)}
           >
-            <span className={styles.menuIcon} aria-hidden="true">
-              &#9776;
-            </span>
-            <span>Menu</span>
+            {drawerOpen ? 'Close' : 'Menu'}
           </button>
-
-          <ul
-            ref={mobileMenuRef}
-            id="jl-mobile-nav"
-            popover="auto"
-            className={styles.mobilePopover}
-            aria-label="Mobile navigation"
-          >
-            {NAV_ITEMS.map((item) => {
-              const active = isRouteActive(pathname, item);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={styles.mobileNavLink}
-                    onClick={closeMobileMenu}
-                  >
-                    <span>{item.label}</span>
-                    {active ? <span className={styles.mobileCurrentTag}>Current</span> : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </div>
+
+      {drawerOpen && (
+        <div id="mobile-nav-drawer" className={styles.mobileDrawer}>
+          <nav className={styles.mobileNav} aria-label="Mobile navigation">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setDrawerOpen(false)}
+                className={`${styles.mobileLink} ${
+                  isActive(item.href) ? styles.mobileLinkActive : ''
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+
+            {initialProfile ? (
+              <div className={styles.mobileRoleBox}>
+                <label className={styles.mobileRoleLabel}>
+                  {t('roleSwitcherLabel')}
+                  <select
+                    className={styles.mobileRoleSelect}
+                    value={initialProfile.role}
+                    disabled={switchingRole}
+                    onChange={handleRoleSwitch}
+                  >
+                    {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                      <option key={roleKey} value={roleKey}>
+                        {lang === 'id' ? ROLE_LABELS[roleKey].id : ROLE_LABELS[roleKey].en}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className={styles.mobileActionsRow}>
+                  <Link
+                    href="/"
+                    onClick={() => setDrawerOpen(false)}
+                    className={styles.mobileSecondaryBtn}
+                  >
+                    {t('navOverview')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className={styles.mobileSignOutBtn}
+                  >
+                    {t('navSignOut')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setDrawerOpen(false)}
+                className={styles.mobileCtaBtn}
+              >
+                {t('navSignIn')}
+              </Link>
+            )}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }
-
-export default AppHeader;
