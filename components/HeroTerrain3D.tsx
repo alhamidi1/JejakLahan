@@ -102,6 +102,8 @@ export default function HeroTerrain3D({
       const maplibregl = await import('maplibre-gl');
       if (cancelled || !containerRef.current) return;
 
+      maplibregl.setWorkerUrl('/maplibre-gl-worker.js');
+
       const initialPlot = plots.find((p) => p.id === 'R01') ?? plots[0];
       const initialCenter = initialPlot
         ? getGeometryCentroid(initialPlot.geometry)

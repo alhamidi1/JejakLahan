@@ -78,7 +78,9 @@
 }
 
 .mapWrap {
-  height: 310px;
+  height: 330px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
 }
 
 .captureToolbar {
