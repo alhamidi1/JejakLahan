@@ -3,11 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import BeforeAfterSlider from '@/components/BeforeAfterSlider';
-import HeroTerrain3D from '@/components/HeroTerrain3D';
+import HeroGlobe3D from '@/components/HeroGlobe3D';
 import ImpactCalculator from '@/components/ImpactCalculator';
 import { useLanguage } from '@/components/LanguageProvider';
 import type { RealLot, RealPlot } from '@/lib/data/seed';
-import { isStatusBlocked, isStatusReady, isStatusReview } from '@/lib/format/status';
 import type { ScreenResult } from '@/lib/rules/types';
 import styles from '../app/page.module.css';
 
@@ -22,90 +21,10 @@ export default function LandingClient({
 }) {
   const { lang, t } = useLanguage();
 
-  const readyCount = plots.filter((p) => {
-    const st = screensByPlotId[p.id]?.status;
-    return st ? isStatusReady(st) : false;
-  }).length;
-  const reviewCount = plots.filter((p) => {
-    const st = screensByPlotId[p.id]?.status;
-    return st ? isStatusReview(st) : false;
-  }).length;
-  const blockedCount = plots.filter((p) => {
-    const st = screensByPlotId[p.id]?.status;
-    return st ? isStatusBlocked(st) : false;
-  }).length;
-
-  const coffeeCount = plots.filter((p) => p.crop === 'coffee').length;
-  const cocoaCount = plots.filter((p) => p.crop === 'cocoa').length;
-
   return (
     <div className={styles.page}>
-      {/* SECTION 1: CINEMATIC 3D HERO STAGE */}
-      <section className={styles.heroSection}>
-        <div className={styles.heroBgGlow} aria-hidden="true" />
-        <div className={styles.heroGrid}>
-          <div className={styles.heroCopy}>
-            <div className={styles.kickerPill}>
-              <span className={styles.kickerTeam}>TEAM TERRATRACE · UII GRAND FINAL</span>
-              <span className={styles.kickerText}>{t('heroKicker')}</span>
-            </div>
-
-            <h1 className={styles.heroTitle}>
-              {t('heroTitleTop')}
-              <span className={styles.heroTitleGold}>{t('heroTitleGold')}</span>
-            </h1>
-
-            <p className={styles.heroLead}>{t('heroLead')}</p>
-            <p className={styles.heroForWho}>{t('heroForWho')}</p>
-
-            <div className={styles.deadlineStrip}>
-              <span className={styles.deadlineBadge}>30 Dec 2026</span>
-              <span className={styles.deadlineText}>{t('heroDeadlineNote')}</span>
-            </div>
-
-            <div className={styles.ctaRow}>
-              <Link href="/login" className={styles.primaryCta}>
-                {t('ctaWorkspace')} &rarr;
-              </Link>
-              <Link href="/explore" className={styles.secondaryCta}>
-                {t('ctaExplorer')}
-              </Link>
-              <Link href="/passport/LOT-KINTAMANI-01" className={styles.ghostCta}>
-                {t('ctaPassport')}
-              </Link>
-            </div>
-
-            <div className={styles.liveStatsBar}>
-              <div className={styles.statCell}>
-                <strong>{plots.length}</strong>
-                <span>{lang === 'id' ? 'Lahan Terlacak' : 'Screened Plots'}</span>
-              </div>
-              <div className={styles.statCell}>
-                <strong style={{ color: '#4ADE80' }}>{readyCount}</strong>
-                <span>{lang === 'id' ? 'Siap Ekspor' : 'EU-Ready'}</span>
-              </div>
-              <div className={styles.statCell}>
-                <strong style={{ color: '#FBBF24' }}>{reviewCount}</strong>
-                <span>{lang === 'id' ? 'Perlu Tinjauan' : 'In Review'}</span>
-              </div>
-              <div className={styles.statCell}>
-                <strong style={{ color: '#F87171' }}>{blockedCount}</strong>
-                <span>{lang === 'id' ? 'Diblokir R1' : 'Blocked (R1)'}</span>
-              </div>
-              <div className={styles.statCell}>
-                <strong>
-                  {coffeeCount} / {cocoaCount}
-                </strong>
-                <span>{lang === 'id' ? 'Kopi / Kakao' : 'Coffee / Cocoa'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.heroVisualCol}>
-            <HeroTerrain3D plots={plots} screensByPlotId={screensByPlotId} />
-          </div>
-        </div>
-      </section>
+      {/* SECTION 1: AWWWARDS INTERACTIVE 3D GLOBE & SCROLL STORYTELLING */}
+      <HeroGlobe3D plots={plots} screensByPlotId={screensByPlotId} />
 
       {/* SECTION 2: 4-STEP PLOT-TO-LOT TRACEABILITY FLOW */}
       <section className={styles.section}>

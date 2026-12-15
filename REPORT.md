@@ -128,3 +128,12 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `97` tests passed, `check-docs`, `check-fixtures`, `check-map`, `check-export`, `guard` all ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack, all 29 app and API routes compiled cleanly).
+
+---
+
+## 7. Interactive 3D Three.js + GSAP ScrollTrigger Upgrade
+
+- **3D Agent Skills Applied (`tsogjavklann/awwwards-3d`, `CloudAI-X/threejs-skills`):**
+  - Added `three` + `@types/three` and `gsap` (`ScrollTrigger`).
+  - Built `components/HeroGlobe3D.tsx` & `HeroGlobe3D.module.css` using `ACESFilmicToneMapping`, `SRGBColorSpace`, `RoomEnvironment` IBL, desktop HDR `EffectComposer` + `UnrealBloomPass` + `OutputPass`, procedural high-contrast vector landmass/archipelago Earth texture + bump relief, custom GLSL atmospheric Fresnel rim shader (`precision mediump float;`), animated 3D Indonesia → EU trade arcs (`Kintamani Coffee → Hamburg`, `Luwu Cocoa → Antwerp`, halted `Lampung R01` crimson route), orbital EUDR satellite ring, raycasted interactive origin beacons, framerate-independent pointer orbit, 5 camera focus presets, and 3-chapter GSAP `ScrollTrigger` storytelling responsive across desktop and mobile.
+  - Integrated into `components/LandingClient.tsx`. Re-ran `npm run verify` (**18 files / 97 tests, `verify ok`**) and `npm run build` (**exit 0**).
