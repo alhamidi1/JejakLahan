@@ -154,3 +154,5 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `97` tests, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack, compiled cleanly).
+- **Pitch-Deck Brand Theme & Typography Alignment:**
+  - Updated `app/globals.css`, `app/layout.tsx`, `app/manifest.ts`, `components/BrandLogo.tsx`, `app/page.module.css`, `components/AppHeader.module.css`, and `components/BeforeAfterSlider.module.css` to match the TerraTrace pitch deck: crisp `#FFFFFF` canvas, `#F7F5F2` secondary cards, `#3B1206 → #B88A3B` roasted-espresso-to-gold gradient CTAs/section badges, `#9E7028` bronze-gold typography accents, `#5E4326` cocoa satellite comparison frame, and bold `Plus Jakarta Sans` (`700`/`800`) headings everywhere (keeping green/amber/red reserved strictly for EUDR plot status). Verified with `npm run verify` (**18 files / 97 tests**) and `npm run build` (**exit 0**).

@@ -2,9 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -164,7 +164,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-forest);
+  background: var(--brand-gradient);
   color: #ffffff;
   font-size: 0.8rem;
   font-weight: 700;
@@ -176,7 +176,7 @@
 }
 
 .ctaBtn:hover {
-  background: var(--accent-forest-hover);
+  filter: brightness(1.06);
   color: #ffffff;
   text-decoration: none;
 }
@@ -224,7 +224,7 @@
   display: inline-flex;
   justify-content: center;
   padding: 0.7rem 1rem;
-  background: var(--accent-forest);
+  background: var(--brand-gradient);
   color: #ffffff;
   border-radius: var(--radius-sm);
   font-weight: 700;

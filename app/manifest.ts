@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Satellite EUDR plot screening, collection-point yield verification, and QR lot passports for smallholder coffee and cocoa.',
     start_url: '/login',
     display: 'standalone',
-    background_color: '#FAF8F4',
-    theme_color: '#1B5E3F',
+    background_color: '#FFFFFF',
+    theme_color: '#3B1206',
     orientation: 'portrait-primary',
     icons: [
       {

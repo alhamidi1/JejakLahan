@@ -8,20 +8,20 @@ export default function BrandLogo({ compact = false }: { compact?: boolean }) {
         fill="none"
         aria-hidden="true"
       >
-        {/* Forest-green Coffee Bean (left) + Molecular Node Links + Cocoa Pod (right) */}
+        {/* Roasted Espresso Coffee Bean (left) + Molecular Links + Warm Gold Cocoa Pod (right) */}
         <ellipse
           cx="18"
           cy="22"
           rx="10"
           ry="13"
           transform="rotate(-18 18 22)"
-          stroke="#1B5E3F"
+          stroke="#3B1206"
           strokeWidth="2.2"
-          fill="rgba(27, 94, 63, 0.1)"
+          fill="rgba(158, 112, 40, 0.12)"
         />
         <path
           d="M15 11 C19 17, 17 26, 21 32"
-          stroke="#1B5E3F"
+          stroke="#3B1206"
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -31,29 +31,29 @@ export default function BrandLogo({ compact = false }: { compact?: boolean }) {
           rx="11"
           ry="14"
           transform="rotate(20 45 22)"
-          stroke="#1B5E3F"
+          stroke="#9E7028"
           strokeWidth="2.2"
-          fill="rgba(27, 94, 63, 0.1)"
+          fill="rgba(158, 112, 40, 0.12)"
         />
         <path
           d="M42 10 C45 18, 44 26, 48 33"
-          stroke="#1B5E3F"
+          stroke="#9E7028"
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <circle cx="31" cy="11" r="3" fill="#1B5E3F" />
-        <circle cx="32" cy="33" r="3" fill="#B85032" stroke="#1B5E3F" strokeWidth="1.2" />
-        <path d="M26 14 L31 11 L37 14" stroke="#1B5E3F" strokeWidth="1.5" />
-        <path d="M25 30 L32 33 L38 30" stroke="#1B5E3F" strokeWidth="1.5" />
+        <circle cx="31" cy="11" r="3" fill="#3B1206" />
+        <circle cx="32" cy="33" r="3" fill="#B88A3B" stroke="#3B1206" strokeWidth="1.2" />
+        <path d="M26 14 L31 11 L37 14" stroke="#3B1206" strokeWidth="1.5" />
+        <path d="M25 30 L32 33 L38 30" stroke="#9E7028" strokeWidth="1.5" />
       </svg>
       <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 1.05 }}>
         <span
           style={{
-            fontFamily: 'var(--font-serif)',
-            fontWeight: 600,
-            letterSpacing: compact ? '0.16em' : '0.22em',
-            fontSize: compact ? '0.95rem' : '1.08rem',
-            color: '#1C1917',
+            fontFamily: 'var(--font-sans)',
+            fontWeight: 800,
+            letterSpacing: compact ? '0.1em' : '0.14em',
+            fontSize: compact ? '0.95rem' : '1.05rem',
+            color: '#111111',
             textTransform: 'uppercase',
           }}
         >
@@ -64,8 +64,9 @@ export default function BrandLogo({ compact = false }: { compact?: boolean }) {
             style={{
               fontFamily: 'var(--font-sans)',
               fontSize: '0.58rem',
-              letterSpacing: '0.18em',
-              color: '#6E675F',
+              fontWeight: 700,
+              letterSpacing: '0.14em',
+              color: '#9E7028',
               textTransform: 'uppercase',
               marginTop: '2px',
             }}

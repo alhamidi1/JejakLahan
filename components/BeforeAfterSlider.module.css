@@ -1,6 +1,7 @@
 .wrap {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  background: #5e4326;
+  border: 1px solid #4a331c;
+  color: #ffffff;
   border-radius: var(--radius-lg);
   padding: 1.15rem;
   box-shadow: var(--shadow-md);
@@ -22,9 +23,9 @@
 }
 
 .tabBtn {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f5ede3;
   padding: 0.4rem 0.78rem;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -33,16 +34,22 @@
 }
 
 .tabBtnActive {
-  background: var(--accent-forest);
-  border-color: var(--accent-forest);
-  color: #ffffff;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #3b1206;
+  font-weight: 700;
 }
 
 .inspectLink {
   font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--accent-gold);
+  font-weight: 700;
+  color: #f3d9a4;
   text-decoration: none;
+}
+
+.inspectLink:hover {
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 .compareFrame {
@@ -87,8 +94,8 @@
   height: 34px;
   border-radius: 999px;
   background: #ffffff;
-  border: 2px solid var(--accent-forest);
-  color: var(--accent-forest);
+  border: 2px solid #5e4326;
+  color: #3b1206;
   display: grid;
   place-items: center;
   font-size: 0.85rem;
@@ -148,25 +155,25 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 0.82rem;
-  color: var(--text-secondary);
+  color: #f5ede3;
 }
 
 .rangeInput {
   flex: 1;
-  accent-color: var(--accent-gold);
+  accent-color: #d8b384;
   cursor: ew-resize;
 }
 
 .findingText {
   font-size: 0.84rem;
-  color: var(--text-secondary);
+  color: #f5ede3;
 }
 
 .findingText code {
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--accent-forest);
-  background: var(--accent-forest-soft);
+  color: #fde68a;
+  background: rgba(255, 255, 255, 0.14);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
 }
