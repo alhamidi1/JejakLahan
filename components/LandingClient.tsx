@@ -5,6 +5,7 @@ import Link from 'next/link';
 import BeforeAfterSlider from '@/components/BeforeAfterSlider';
 import HeroGlobe3D from '@/components/HeroGlobe3D';
 import ImpactCalculator from '@/components/ImpactCalculator';
+import PlotDiorama3D from '@/components/PlotDiorama3D';
 import { useLanguage } from '@/components/LanguageProvider';
 import type { RealLot, RealPlot } from '@/lib/data/seed';
 import type { ScreenResult } from '@/lib/rules/types';
@@ -154,6 +155,7 @@ export default function LandingClient({
             <p className={styles.sectionSub}>{t('proofSub')}</p>
           </div>
         </div>
+        <PlotDiorama3D />
         <BeforeAfterSlider />
       </section>
 
