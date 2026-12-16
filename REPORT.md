@@ -140,3 +140,17 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Interactive 3D Satellite-Scan Highland Diorama (`components/PlotDiorama3D.tsx`):**
   - Built zero-credit procedural Three.js volcanic highland terrain diorama (`PlotDiorama3D.tsx` + `PlotDiorama3D.module.css`) with cutaway basalt pedestal, golden EUDR plot boundary fence & corner stakes, `THREE.InstancedMesh` canopy (`220` desktop / `115` mobile), orbiting sentinel satellite with volumetric GLSL laser scan curtain (`precision mediump float;`), drag-to-orbit (`touch-action: pan-y`), interactive `2021 → 2025` timeline scrubber, Auto-Scan toggle, and `R01 · Lampung Barat (4.89 ha, Blocked)` vs `C-01 · Kintamani Coffee (2.40 ha, Ready)` plot switcher.
   - Integrated into Section `04 Proof` of `components/LandingClient.tsx` directly above `BeforeAfterSlider`. Verified with `npm run verify` (**18 files / 97 tests, `verify ok`**) and `npm run build` (**exit 0**).
+
+---
+
+## 8. Daylight B2B Agri-Traceability Redesign
+
+- **Warm Daylight Agri-B2B Palette (`app/globals.css`, `lib/format/status.ts`, `BrandLogo.tsx`, all CSS modules):**
+  - Switched from dark espresso (`#160d09`) to sunlight-readable warm paper (`#FAF8F4`), white cards (`#FFFFFF`), deep espresso ink (`#1C1917`), forest green (`#1B5E3F`), terracotta (`#B85032`), and high-contrast daylight status pills across all public and role-based routes.
+  - Fixed mobile `390px` date-badge overlap inside `components/BeforeAfterSlider.module.css`.
+- **Clean 4-Section B2B Landing Page (`components/LandingClient.tsx`, `app/page.module.css`, `app/how/page.tsx`):**
+  - Removed game-like 3D (`HeroGlobe3D`, `PlotDiorama3D`) from `/` in favor of a clear 2-column B2B hero with live Kintamani/Luwu/Lampung screening status snapshot (`C-01`, `K-01`, `R01`), 4-step workflow strip, real 2021 vs 2025 satellite `BeforeAfterSlider`, and 3 live passport cards.
+  - Relocated `<ImpactCalculator />` into `app/how/page.tsx#calculator` so business ROI remains one click away without crowding the landing page.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `97` tests, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack, compiled cleanly).

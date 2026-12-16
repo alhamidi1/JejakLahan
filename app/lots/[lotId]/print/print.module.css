@@ -19,10 +19,11 @@
 
 .pack {
   background: #ffffff;
-  color: #16110e;
+  color: #1c1917;
   border-radius: 12px;
   padding: 2rem;
-  border: 2px solid #d8b384;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .packHeader {

@@ -52,8 +52,8 @@
 }
 
 .filterBtnActive {
-  background: var(--accent-gold);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
 }
 
 .lead {
@@ -141,13 +141,13 @@
 }
 
 .hsTag {
-  background: rgba(184, 80, 50, 0.25);
-  border: 1px solid rgba(212, 98, 64, 0.4);
-  color: #fde68a;
+  background: rgba(184, 80, 50, 0.12);
+  border: 1px solid rgba(184, 80, 50, 0.35);
+  color: var(--accent-terracotta);
 }
 
 .exampleTag {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-subtle);
   color: var(--text-muted);
 }
 
@@ -189,9 +189,9 @@
 
 .shariaBar {
   font-size: 0.76rem;
-  color: #86efac;
-  background: rgba(20, 83, 45, 0.25);
-  border: 1px solid rgba(74, 222, 128, 0.25);
+  color: var(--status-green);
+  background: var(--status-green-bg);
+  border: 1px solid var(--status-green-border);
   border-radius: 6px;
   padding: 0.32rem 0.65rem;
 }
@@ -210,11 +210,11 @@
 .plotChip {
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
-  color: var(--accent-gold);
+  color: var(--accent-forest);
   text-decoration: none;
 }
 
@@ -244,7 +244,7 @@
 }
 
 .simBtn {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--bg-surface);
   border: 1px solid currentColor;
   color: inherit;
   border-radius: 6px;
@@ -264,14 +264,18 @@
 }
 
 .primaryBtn {
-  background: linear-gradient(135deg, #d8b384, #b5854d);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.9rem;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: var(--accent-forest-hover);
 }
 
 .primaryBtn:disabled {
@@ -368,7 +372,7 @@
 .capBarTrack {
   width: 90px;
   height: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--bg-muted);
   border-radius: 999px;
   overflow: hidden;
 }

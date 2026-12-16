@@ -74,8 +74,8 @@
 }
 
 .feeZero {
-  background: rgba(20, 83, 45, 0.5);
-  color: #86efac;
+  background: var(--status-green-bg);
+  color: var(--status-green);
   padding: 0.12rem 0.4rem;
   border-radius: 4px;
   font-weight: 700;
@@ -124,7 +124,7 @@
 .consentTag {
   margin-top: 0.25rem;
   font-size: 0.7rem;
-  color: #86efac;
+  color: var(--status-green);
   font-weight: 600;
 }
 

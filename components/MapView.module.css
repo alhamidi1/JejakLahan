@@ -6,7 +6,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: #120905;
+  background: #e7e1d8;
 }
 
 .mapCanvas {
@@ -36,8 +36,8 @@
 .modeChip {
   font-size: 0.72rem;
   font-weight: 600;
-  background: rgba(22, 13, 9, 0.88);
-  color: var(--accent-gold);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent-forest);
   border: 1px solid var(--border-strong);
   padding: 0.18rem 0.52rem;
   border-radius: 999px;
@@ -45,8 +45,8 @@
 
 .attributionBar {
   font-size: 0.65rem;
-  color: rgba(247, 239, 229, 0.85);
-  background: rgba(22, 13, 9, 0.78);
+  color: #1c1917;
+  background: rgba(255, 255, 255, 0.88);
   padding: 0.14rem 0.48rem;
   border-radius: 4px;
 }

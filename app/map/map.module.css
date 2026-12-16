@@ -46,7 +46,7 @@
   gap: 0.5rem;
   padding: 0.35rem;
   border-radius: var(--radius-md);
-  background-color: rgba(22, 13, 9, 0.9);
+  background-color: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-md);
@@ -94,9 +94,9 @@
 }
 
 .plotChipActive {
-  background-color: var(--accent-gold);
-  border-color: var(--accent-gold);
-  color: #160d09;
+  background-color: var(--accent-forest);
+  border-color: var(--accent-forest);
+  color: #ffffff;
 }
 
 .statusDot {
@@ -119,13 +119,13 @@
 }
 
 .drawToggle {
-  border: 1px solid var(--accent-gold);
-  background: linear-gradient(135deg, #d8b384, #b5854d);
-  color: #160d09;
+  border: 1px solid var(--accent-forest);
+  background: var(--accent-forest);
+  color: #ffffff;
 }
 
 .drawToggle:hover {
-  background: linear-gradient(135deg, #eccba0, #c89b66);
+  background: var(--accent-forest-hover);
 }
 
 .activeDrawToggle {

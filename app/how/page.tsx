@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ImpactCalculator from '@/components/ImpactCalculator';
 import styles from './how.module.css';
 
 export default function HowPage() {
@@ -130,6 +131,11 @@ export default function HowPage() {
             </p>
           </div>
         </div>
+      </section>
+
+      <section id="calculator" className={styles.section}>
+        <h2 className={styles.sectionTitle}>Export Economics &amp; Cooperative ROI Calculator</h2>
+        <ImpactCalculator />
       </section>
 
       <section className={styles.section}>

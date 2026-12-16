@@ -72,7 +72,7 @@
 
 .input {
   width: 100%;
-  background: #160d09;
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 0.65rem 0.75rem;
@@ -82,9 +82,9 @@
 
 .scanBtn {
   flex-shrink: 0;
-  background: rgba(216, 179, 132, 0.16);
-  border: 1px solid var(--border-strong);
-  color: var(--accent-gold);
+  background: var(--accent-forest-soft);
+  border: 1px solid rgba(27, 94, 63, 0.3);
+  color: var(--accent-forest);
   border-radius: var(--radius-sm);
   padding: 0 1rem;
   font-weight: 700;
@@ -104,7 +104,7 @@
 }
 
 .farmerPill {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   padding: 0.28rem 0.65rem;
@@ -116,14 +116,14 @@
 }
 
 .farmerPillActive {
-  background: rgba(216, 179, 132, 0.2);
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  background: var(--accent-forest);
+  border-color: var(--accent-forest);
+  color: #ffffff;
   font-weight: 700;
 }
 
 .farmerSummary {
-  background: rgba(22, 13, 9, 0.55);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 0.9rem;
@@ -168,25 +168,25 @@
 
 .meterTrack {
   height: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-muted);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .meterFillOk {
   height: 100%;
-  background: #22c55e;
+  background: #16a34a;
 }
 
 .meterFillOver {
   height: 100%;
-  background: #ef4444;
+  background: #dc2626;
 }
 
 .overWarn {
   margin: 0;
   font-size: 0.78rem;
-  color: #f87171;
+  color: var(--status-red);
   font-weight: 600;
 }
 
@@ -246,14 +246,18 @@
 }
 
 .submitBtn {
-  background: linear-gradient(135deg, #d8b384, #b5854d);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0.85rem 1rem;
   font-size: 0.94rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--accent-forest-hover);
 }
 
 @media (max-width: 820px) {

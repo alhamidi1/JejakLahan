@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(22, 13, 9, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
@@ -52,14 +52,14 @@
 }
 
 .navLink:hover {
-  color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.08);
+  color: var(--accent-forest);
+  background: var(--accent-forest-soft);
   text-decoration: none;
 }
 
 .navLinkActive {
-  color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.14);
+  color: var(--accent-forest);
+  background: var(--accent-forest-soft);
   font-weight: 600;
 }
 
@@ -72,7 +72,7 @@
 
 .langToggle {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   padding: 2px;
@@ -91,8 +91,8 @@
 }
 
 .langBtnActive {
-  background: var(--accent-gold);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
 }
 
 .modePill {
@@ -107,15 +107,15 @@
 }
 
 .modeLive {
-  background: rgba(20, 83, 45, 0.4);
-  color: #86efac;
-  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: var(--status-green-bg);
+  color: var(--status-green);
+  border: 1px solid var(--status-green-border);
 }
 
 .modeCached {
-  background: rgba(120, 53, 15, 0.42);
-  color: #fcd34d;
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: var(--status-yellow-bg);
+  color: var(--status-yellow);
+  border: 1px solid var(--status-yellow-border);
 }
 
 .modeDot {
@@ -156,28 +156,28 @@
 }
 
 .signOutBtn:hover {
-  border-color: var(--accent-terracotta-bright);
-  color: #fca5a5;
+  border-color: var(--status-red-border);
+  color: var(--status-red);
 }
 
 .ctaBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #d8b384, #b68a56);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.38rem 0.85rem;
   border-radius: 999px;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(216, 179, 132, 0.22);
+  box-shadow: var(--shadow-xs);
 }
 
 .ctaBtn:hover {
-  background: linear-gradient(135deg, #eccba0, #c89b66);
-  color: #160d09;
+  background: var(--accent-forest-hover);
+  color: #ffffff;
   text-decoration: none;
 }
 
@@ -195,7 +195,7 @@
 
 .mobileDrawer {
   border-top: 1px solid var(--border-subtle);
-  background: #1c100b;
+  background: #ffffff;
   padding: 0.75rem var(--space-4) 1rem;
 }
 
@@ -214,8 +214,8 @@
 }
 
 .mobileLinkActive {
-  background: rgba(216, 179, 132, 0.16);
-  color: var(--accent-gold);
+  background: var(--accent-forest-soft);
+  color: var(--accent-forest);
   font-weight: 700;
 }
 
@@ -224,8 +224,8 @@
   display: inline-flex;
   justify-content: center;
   padding: 0.7rem 1rem;
-  background: linear-gradient(135deg, #d8b384, #b68a56);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   border-radius: var(--radius-sm);
   font-weight: 700;
   text-decoration: none;

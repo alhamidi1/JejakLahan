@@ -22,7 +22,7 @@
 }
 
 .tabBtn {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   padding: 0.4rem 0.78rem;
@@ -33,9 +33,9 @@
 }
 
 .tabBtnActive {
-  background: rgba(216, 179, 132, 0.2);
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  background: var(--accent-forest);
+  border-color: var(--accent-forest);
+  color: #ffffff;
 }
 
 .inspectLink {
@@ -53,7 +53,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: #0e0704;
+  background: #1c1917;
 }
 
 .img {
@@ -72,8 +72,8 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #d8b384;
-  box-shadow: 0 0 12px rgba(216, 179, 132, 0.8);
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
   pointer-events: none;
   z-index: 4;
 }
@@ -86,13 +86,14 @@
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: #160d09;
-  border: 2px solid #d8b384;
-  color: #d8b384;
+  background: #ffffff;
+  border: 2px solid var(--accent-forest);
+  color: var(--accent-forest);
   display: grid;
   place-items: center;
   font-size: 0.85rem;
   font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .dateBadge {
@@ -103,19 +104,36 @@
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
-  background: rgba(22, 13, 9, 0.88);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
 }
 
 .leftBadge {
   left: 0.75rem;
-  color: #86efac;
+  color: var(--status-green);
 }
 
 .rightBadge {
   right: 0.75rem;
-  color: #fca5a5;
+  color: var(--status-red);
+}
+
+@media (max-width: 520px) {
+  .dateBadge {
+    font-size: 0.66rem;
+    padding: 0.2rem 0.5rem;
+  }
+  .leftBadge {
+    top: 0.55rem;
+    left: 0.55rem;
+  }
+  .rightBadge {
+    top: auto;
+    bottom: 0.55rem;
+    right: 0.55rem;
+  }
 }
 
 .controlsBar {
@@ -147,8 +165,8 @@
 .findingText code {
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.1);
+  color: var(--accent-forest);
+  background: var(--accent-forest-soft);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
 }

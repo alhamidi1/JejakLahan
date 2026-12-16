@@ -50,9 +50,9 @@
 }
 
 .toggleBtnActive {
-  background: rgba(216, 179, 132, 0.2);
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  background: var(--accent-forest);
+  border-color: var(--accent-forest);
+  color: #ffffff;
 }
 
 .chipsStrip {
@@ -76,9 +76,9 @@
 }
 
 .plotChipActive {
-  border-color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.18);
-  color: var(--accent-gold);
+  border-color: var(--accent-forest);
+  background: var(--accent-forest-soft);
+  color: var(--accent-forest);
 }
 
 .chipDot {

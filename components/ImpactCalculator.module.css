@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 1.5rem;
-  background: linear-gradient(155deg, rgba(40, 24, 16, 0.96), rgba(22, 13, 9, 0.98));
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
@@ -17,7 +17,7 @@
 
 .cropSwitch {
   display: inline-flex;
-  background: rgba(0, 0, 0, 0.28);
+  background: var(--bg-subtle);
   padding: 0.25rem;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -36,8 +36,8 @@
 }
 
 .cropBtnActive {
-  background: var(--accent-gold);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
 }
 
 .sliderBlock {
@@ -79,8 +79,8 @@
 }
 
 .kpiHero {
-  background: rgba(216, 179, 132, 0.08);
-  border: 1px solid rgba(216, 179, 132, 0.28);
+  background: var(--accent-forest-soft);
+  border: 1px solid rgba(27, 94, 63, 0.24);
   border-radius: var(--radius-md);
   padding: 1.15rem;
   display: flex;
@@ -98,13 +98,13 @@
 .kpiHeroValue {
   font-family: var(--font-serif);
   font-size: clamp(1.5rem, 2.3vw, 2.15rem);
-  color: var(--accent-gold);
+  color: var(--accent-forest);
   line-height: 1.15;
 }
 
 .kpiSub {
   font-size: 0.8rem;
-  color: #86efac;
+  color: var(--status-green);
   font-weight: 600;
 }
 
@@ -115,7 +115,7 @@
 }
 
 .metricBox {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 0.75rem;
@@ -136,12 +136,12 @@
 }
 
 .farmerZeroBox {
-  border-color: rgba(74, 222, 128, 0.35);
-  background: rgba(20, 83, 45, 0.28);
+  border-color: var(--status-green-border);
+  background: var(--status-green-bg);
 }
 
 .farmerZeroBox strong {
-  color: #4ade80;
+  color: var(--status-green);
   font-size: 1.05rem;
 }
 

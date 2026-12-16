@@ -55,9 +55,9 @@
 }
 
 .tabBtnActive {
-  background: rgba(216, 179, 132, 0.2);
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  background: var(--accent-forest);
+  border-color: var(--accent-forest);
+  color: #ffffff;
 }
 
 .cardsLink {
@@ -73,9 +73,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  background: rgba(216, 179, 132, 0.14);
-  border: 1px solid var(--accent-gold);
-  color: var(--accent-gold);
+  background: var(--accent-forest-soft);
+  border: 1px solid rgba(27, 94, 63, 0.28);
+  color: var(--accent-forest);
   border-radius: var(--radius-sm);
   padding: 0.6rem 0.9rem;
   font-size: 0.86rem;
@@ -124,8 +124,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #d8b384, #b5854d);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0.45rem 0.9rem;
@@ -133,6 +133,11 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+}
+
+.goldAction:hover {
+  background: var(--accent-forest-hover);
+  color: #ffffff;
 }
 
 .outlineAction {
@@ -171,9 +176,9 @@
 }
 
 .plotChipActive {
-  border-color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.18);
-  color: var(--accent-gold);
+  border-color: var(--accent-forest);
+  background: var(--accent-forest-soft);
+  color: var(--accent-forest);
 }
 
 .chipDot {
@@ -241,7 +246,7 @@
 
 .fileInput,
 .pinInput {
-  background: #160d09;
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 0.42rem 0.65rem;
@@ -251,7 +256,7 @@
 
 .statusNote {
   margin: 0.65rem 0 0 !important;
-  color: #fde68a !important;
+  color: var(--status-yellow) !important;
   font-size: 0.82rem !important;
 }
 

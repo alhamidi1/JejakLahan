@@ -54,9 +54,9 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--accent-gold);
-  background: rgba(216, 179, 132, 0.12);
-  border: 1px solid rgba(216, 179, 132, 0.32);
+  color: var(--accent-forest);
+  background: var(--accent-forest-soft);
+  border: 1px solid rgba(27, 94, 63, 0.25);
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
 }
@@ -89,8 +89,9 @@
 }
 
 .liveTag {
-  color: #86efac;
-  border-color: rgba(74, 222, 128, 0.35);
+  color: var(--status-green);
+  background: var(--status-green-bg);
+  border-color: var(--status-green-border);
 }
 
 .plotTitle {
@@ -110,19 +111,19 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  background: rgba(216, 179, 132, 0.1);
-  border: 1px solid rgba(216, 179, 132, 0.32);
+  background: var(--accent-forest-soft);
+  border: 1px solid rgba(27, 94, 63, 0.25);
   border-radius: var(--radius-sm);
   padding: 0.55rem 0.8rem;
   font-size: 0.8rem;
-  color: var(--accent-gold);
+  color: var(--accent-forest);
 }
 
 .progressSpinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(216, 179, 132, 0.3);
-  border-top-color: var(--accent-gold);
+  border: 2px solid rgba(27, 94, 63, 0.25);
+  border-top-color: var(--accent-forest);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;
 }
@@ -179,7 +180,7 @@
 }
 
 .timelineItem {
-  background: rgba(22, 13, 9, 0.6);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 0.7rem 0.8rem;
@@ -232,16 +233,16 @@
   margin-top: 0.25rem;
   padding: 0.5rem 0.65rem;
   border-radius: 6px;
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: var(--status-yellow-bg);
+  border: 1px solid var(--status-yellow-border);
   font-size: 0.78rem;
-  color: #fde68a;
+  color: var(--status-yellow);
 }
 
 .disclosure {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  background: rgba(22, 13, 9, 0.45);
+  background: var(--bg-subtle);
 }
 
 .disclosureSummary {
@@ -327,12 +328,12 @@
 }
 
 .warningBox {
-  background: rgba(184, 80, 50, 0.16);
-  border: 1px solid rgba(212, 98, 64, 0.35);
+  background: var(--status-yellow-bg);
+  border: 1px solid var(--status-yellow-border);
   border-radius: 6px;
   padding: 0.55rem 0.7rem;
   font-size: 0.78rem;
-  color: #fed7aa;
+  color: var(--status-yellow);
 }
 
 .photoForm {
@@ -351,7 +352,7 @@
 
 .fileInput,
 .dateInput {
-  background: #160d09;
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
@@ -360,7 +361,7 @@
 }
 
 .photoResultBox {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 0.65rem 0.8rem;
@@ -394,7 +395,7 @@
 .stickyFooter {
   border-top: 1px solid var(--border-subtle);
   padding: 0.85rem 1.1rem;
-  background: rgba(22, 13, 9, 0.86);
+  background: var(--bg-elevated);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -408,8 +409,8 @@
 }
 
 .primaryButton {
-  background: linear-gradient(135deg, #d8b384, #b5854d);
-  color: #160d09;
+  background: var(--accent-forest);
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0.55rem 0.95rem;
@@ -418,14 +419,18 @@
   cursor: pointer;
 }
 
+.primaryButton:hover:not(:disabled) {
+  background: var(--accent-forest-hover);
+}
+
 .primaryButton:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
 .secondaryButton {
-  background: transparent;
-  color: var(--accent-gold);
+  background: var(--bg-surface);
+  color: var(--accent-forest);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.85rem;
@@ -436,11 +441,11 @@
 
 .noticePill {
   font-size: 0.74rem;
-  color: #fde68a;
+  color: var(--status-yellow);
 }
 
 .errorText {
   margin: 0;
   font-size: 0.78rem;
-  color: #f87171;
+  color: var(--status-red);
 }
