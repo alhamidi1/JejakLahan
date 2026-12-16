@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   answerPreparedQuestion,
-  buildAssistContext,
+  buildLiveAssistContext,
   isOutOfScopeQuestion,
   PREPARED_QUESTIONS,
   REFUSAL_SENTENCE,
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   const req = parsed.data;
-  const context = buildAssistContext();
+  const context = await buildLiveAssistContext();
   const env = getEnvStatus();
   const effectiveMode: 'live' | 'cached' = req.mode ?? env.mode;
   const nowIso = new Date().toISOString();
@@ -74,10 +74,11 @@ export async function POST(request: Request) {
     return NextResponse.json(response, { status: 200 });
   }
 
-  const preparedAnswer = answerPreparedQuestion(req.question, context);
+  const hasHistory = Boolean(req.history && req.history.length > 0);
+  const preparedAnswer = !hasHistory ? answerPreparedQuestion(req.question, context) : null;
 
-  // Prepared questions stay instant & zero-quota unless live mode is explicitly requested.
-  // Custom in-scope questions run live via Gemini whenever a key exists, even in cached mode.
+  // Prepared single-turn questions stay instant & zero-quota unless live mode is explicitly requested.
+  // Custom or multi-turn follow-up questions run live via Gemini whenever a key exists, even in cached mode.
   const assistantLive =
     req.mode !== 'cached' && env.hasGemini && (preparedAnswer === null || req.mode === 'live');
   let unavailableReason: string | undefined;
@@ -86,6 +87,8 @@ export async function POST(request: Request) {
     const geminiRes = await geminiSource.askAssistantWithGemini({
       question: req.question,
       context,
+      history: req.history,
+      currentPath: req.currentPath,
     });
 
     if (geminiRes.ok && geminiRes.answer) {

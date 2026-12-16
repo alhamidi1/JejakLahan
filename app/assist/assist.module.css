@@ -232,6 +232,30 @@
   cursor: not-allowed;
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clearBtn {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chatThread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
 @media (max-width: 720px) {
   .questionGrid {
     grid-template-columns: 1fr;

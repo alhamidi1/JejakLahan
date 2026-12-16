@@ -61,7 +61,10 @@ export function extractContextNumbers(context: unknown): Set<string> {
 }
 
 export function extractAnswerNumbers(answer: string): string[] {
-  return collectNumbersFromString(answer);
+  // Strip leading markdown ordered-list prefixes (e.g. "1. ", "2. ") at start of lines so
+  // formatted checklists never trigger false number mismatches.
+  const withoutListOrdinals = answer.replace(/^\s*\d+\.\s+/gm, '');
+  return collectNumbersFromString(withoutListOrdinals);
 }
 
 export interface NumberVerificationResult {

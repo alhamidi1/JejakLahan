@@ -3,6 +3,7 @@ import { Cormorant_Garamond, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import AppHeader from '@/components/AppHeader';
+import AssistWidget from '@/components/AssistWidget';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { getEnvStatus } from '@/lib/env';
 import type { Lang } from '@/lib/i18n/dictionary';
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             />
             <main className={styles.main}>{children}</main>
           </div>
+          <AssistWidget />
         </LanguageProvider>
       </body>
     </html>

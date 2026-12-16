@@ -157,11 +157,18 @@ export const DeliveryRequestSchema = z.object({
   deliveredAt: z.string().min(1).optional(),
 });
 
+export const AssistMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string().trim().min(1).max(2000),
+});
+
 export const AssistRequestSchema = z.object({
   question: z.string().trim().min(1).max(500),
   plotId: z.string().min(1).optional(),
   lotId: z.string().min(1).optional(),
   mode: z.enum(['live', 'cached']).optional(),
+  history: z.array(AssistMessageSchema).max(16).optional(),
+  currentPath: z.string().max(200).optional(),
 });
 
 export const AssistResponseSchema = z.object({
@@ -209,6 +216,7 @@ export type ScreenRequest = z.infer<typeof ScreenRequestSchema>;
 export type ScreenResponse = z.infer<typeof ScreenResponseSchema>;
 export type DiagResponse = z.infer<typeof DiagResponseSchema>;
 export type DeliveryRequest = z.infer<typeof DeliveryRequestSchema>;
+export type AssistMessage = z.infer<typeof AssistMessageSchema>;
 export type AssistRequest = z.infer<typeof AssistRequestSchema>;
 export type AssistResponse = z.infer<typeof AssistResponseSchema>;
 export type PhotoRequest = z.infer<typeof PhotoRequestSchema>;

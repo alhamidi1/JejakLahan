@@ -5,6 +5,8 @@ import * as geminiSource from '@/lib/sources/gemini';
 import {
   answerPreparedQuestion,
   buildAssistContext,
+  buildLiveAssistContext,
+  isOutOfScopeQuestion,
   PREPARED_QUESTIONS,
   REFUSAL_SENTENCE,
 } from './context';
@@ -138,5 +140,62 @@ describe('lib/assist & POST /api/assist (T18)', () => {
     expect(parsed.verified).toBe(true);
     expect(parsed.refused).toBe(false);
     expect(JSON.stringify(json)).not.toMatch(/"confidence"\s*:\s*\d/);
+  });
+
+  it('keeps Bahasa Indonesia, EUDR, and real-plot queries in scope and allows numbered markdown lists', async () => {
+    const context = await buildLiveAssistContext();
+    expect(context.liveWorkspace?.plots.some((p) => p.id === 'R01')).toBe(true);
+    expect(context.knowledgeBase.eudrDeadlines.largeAndMediumOperators).toBe('30 December 2026');
+
+    expect(isOutOfScopeQuestion('Kenapa lahan R01 diblokir?', context)).toBe(false);
+    expect(
+      isOutOfScopeQuestion('What is the EUDR deadline and Indonesian EU coffee share?', context)
+    ).toBe(false);
+    expect(isOutOfScopeQuestion('Halo, apa itu JejakLahan?', context)).toBe(false);
+    expect(isOutOfScopeQuestion('What will the weather be tomorrow?', context)).toBe(true);
+
+    const listCheck = verifyAnswerNumbers(
+      '1. R01 has 2.14 ha loss.\n2. Deadline is 30 December 2026.',
+      context
+    );
+    expect(listCheck.ok).toBe(true);
+  });
+
+  it('forwards multi-turn history and currentPath to askAssistantWithGemini', async () => {
+    process.env.GEMINI_API_KEY = 'fake-gemini-key';
+
+    const spy = vi.spyOn(geminiSource, 'askAssistantWithGemini').mockResolvedValue({
+      ok: true,
+      answer: 'Lahan R01 diblokir karena kehilangan 2.14 ha pasca-2020.',
+      modelUsed: 'gemini-3.5-flash-lite',
+      fallbackUsed: false,
+    });
+
+    const history = [
+      { role: 'user' as const, text: 'Why is plot R01 blocked?' },
+      { role: 'assistant' as const, text: 'Plot R01 had 2.14 ha post-2020 loss.' },
+    ];
+
+    const res = await POST(
+      makeRequest({
+        question: 'Jelaskan dalam Bahasa Indonesia',
+        history,
+        currentPath: '/explore',
+        mode: 'live',
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    const parsed = AssistResponseSchema.parse(json);
+    expect(parsed.refused).toBe(false);
+    expect(parsed.verified).toBe(true);
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        question: 'Jelaskan dalam Bahasa Indonesia',
+        history,
+        currentPath: '/explore',
+      })
+    );
   });
 });

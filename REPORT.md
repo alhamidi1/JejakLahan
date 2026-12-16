@@ -158,3 +158,17 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
   - Updated `app/globals.css`, `app/layout.tsx`, `app/manifest.ts`, `components/BrandLogo.tsx`, `app/page.module.css`, `components/AppHeader.module.css`, and `components/BeforeAfterSlider.module.css` to match the TerraTrace pitch deck: crisp `#FFFFFF` canvas, `#F7F5F2` secondary cards, `#3B1206 → #B88A3B` roasted-espresso-to-gold gradient CTAs/section badges, `#9E7028` bronze-gold typography accents, `#5E4326` cocoa satellite comparison frame, and bold `Plus Jakarta Sans` (`700`/`800`) headings everywhere (keeping green/amber/red reserved strictly for EUDR plot status). Verified with `npm run verify` (**18 files / 97 tests**) and `npm run build` (**exit 0**).
 - **Koltiva-Inspired 6-Band Interactive Homepage (`components/LandingClient.tsx`, `app/page.module.css`):**
   - Rebuilt `/` into 6 alternating chapters: (1) full-bleed 3-slide interactive field-photo hero carousel with translucent roasted-espresso card, (2) "Three Big Numbers" espresso-gold impact band (`30% Coffee · 18% Cocoa`, `2.6M Smallholders`, `0.84M / 12.6M ha`), (3) interactive 4-node *"From Farm to EU Border"* stepper with dynamic preview card, (4) interactive Coffee (`HS 0901`) & Cocoa (`HS 1801`) + live plot verdict switcher (`C-01`, `K-01`, `R01`), (5) warm cocoa real satellite proof (`BeforeAfterSlider`), and (6) live Ready/Blocked export passport cards + Team TerraTrace footer. Verified with `npm run verify` (**18 files / 97 tests, `verify ok`**) and `npm run build` (**exit 0**, `395ms`).
+
+---
+
+## 9. Proposal-Aligned Multi-Turn AI Assistant & Floating Chat Widget
+
+- **Grounded Scope & Live Supabase Data (`lib/assist/context.ts`, `lib/assist/numbercheck.ts`, `lib/schemas.ts`):**
+  - Added `buildLiveAssistContext()` combining fixture records with live Supabase plots (`R01`, `R02`, `C-01`–`C-03`, `K-01`–`K-03`), lots (`LOT-KINTAMANI-01`, `LOT-LUWU-COCOA-01`, `LOT-LAMPUNG-BLOCKED`), deliveries, and a Proposal Section 6 Knowledge Base covering EUDR deadlines (`30 December 2026` / `30 June 2027`), Article 9 & GeoJSON geometry rules (`Point <=4 ha` / `Polygon >4 ha`, 6 decimals), R1–R5 rules, e-STDB, UU PDP Article 56, Sharia Akad (`Rp 0` farmer fee), and Team TerraTrace.
+  - Replaced the English-only keyword whitelist in `isOutOfScopeQuestion()` with an off-topic-only filter so Bahasa Indonesia, real-plot, and EUDR/market/pricing questions are answered cleanly. Updated `extractAnswerNumbers()` to ignore leading markdown ordered-list ordinals (`1.`, `2.`) while still catching invented data numbers.
+- **Multi-Turn Conversation & Global Floating Popup (`lib/sources/gemini.ts`, `app/api/assist/route.ts`, `components/AssistWidget.tsx`, `app/assist/page.tsx`, `app/layout.tsx`):**
+  - Added `history` (up to 16 turns, sending last 8 to Gemini) and `currentPath` support in `AssistRequestSchema`, `/api/assist`, and `askAssistantWithGemini()`.
+  - Built global floating **"Ask JejakLahan AI"** launcher & slide-up chat drawer (`AssistWidget.tsx` + `AssistWidget.module.css`) mounted in `app/layout.tsx`, and upgraded `/assist` to multi-turn chat.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

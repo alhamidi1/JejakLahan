@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
 import styles from './assist.module.css';
 
@@ -18,19 +18,34 @@ interface AssistApiResponse {
   unavailableReason?: string;
 }
 
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  verified?: boolean;
+  refused?: boolean;
+  modelUsed?: string;
+  fallbackUsed?: boolean;
+  mode?: 'live' | 'cached';
+  unavailable?: boolean;
+  unavailableReason?: string;
+}
+
 const DEFAULT_PREPARED_QUESTIONS_EN: readonly string[] = [
+  'Why is plot R01 blocked?',
+  'Which export lots are ready vs blocked?',
+  'What are the EUDR deadlines and GeoJSON geometry rules?',
   'How many plots are ready, need a check, or are blocked?',
   'Why is plot P003 blocked?',
-  'Why does plot P002 need a check, and what would clear it?',
-  "Which shipment can leave, which cannot, and how much of P005's season limit is left?",
   'Can a new field photo prove what the plot looked like in 2020, or clear a blocked plot?',
 ];
 
 const DEFAULT_PREPARED_QUESTIONS_ID: readonly string[] = [
+  'Kenapa lahan R01 diblokir dan berapa luas kehilangannya?',
+  'Lot ekspor mana saja yang siap vs diblokir otomatis?',
+  'Apa batas waktu EUDR, aturan GeoJSON, dan peran e-STDB?',
   'Berapa lahan yang siap ekspor, butuh cek, atau diblokir?',
-  'Mengapa lahan P003 diblokir oleh aturan R1?',
-  'Mengapa P002 perlu peninjauan dan bukti apa yang membersihkannya?',
-  'Lot mana yang siap diekspor dan berapa sisa kuota panen P005?',
+  'Jelaskan prinsip Akad Syariah & biaya Rp 0 bagi petani',
   'Apakah foto lapangan 2026 bisa menghapus blokir deforestasi tahun 2020?',
 ];
 
@@ -38,10 +53,10 @@ export default function AssistPage() {
   const { lang } = useLanguage();
   const [preparedEn, setPreparedEn] = useState<readonly string[]>(DEFAULT_PREPARED_QUESTIONS_EN);
   const [question, setQuestion] = useState('');
-  const [askedQuestion, setAskedQuestion] = useState<string | null>(null);
-  const [response, setResponse] = useState<AssistApiResponse | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,7 +66,8 @@ export default function AssistPage() {
         if (!res.ok) return;
         const body = (await res.json()) as { questions?: string[] };
         if (active && Array.isArray(body.questions) && body.questions.length > 0) {
-          setPreparedEn(body.questions);
+          const merged = Array.from(new Set([...DEFAULT_PREPARED_QUESTIONS_EN.slice(0, 3), ...body.questions]));
+          setPreparedEn(merged);
         }
       } catch {
         // Fallback to built-in questions
@@ -63,21 +79,41 @@ export default function AssistPage() {
     };
   }, []);
 
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, loading]);
+
   const displayedQuestions = lang === 'id' ? DEFAULT_PREPARED_QUESTIONS_ID : preparedEn;
 
   async function askQuestion(queryText: string) {
     const trimmed = queryText.trim();
-    if (!trimmed) return;
+    if (!trimmed || loading) return;
 
+    const historyPayload = messages.slice(-8).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      role: 'user',
+      text: trimmed,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setQuestion('');
     setLoading(true);
     setError(null);
-    setAskedQuestion(trimmed);
 
     try {
       const res = await fetch('/api/assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({
+          question: trimmed,
+          history: historyPayload,
+          currentPath: '/assist',
+        }),
       });
 
       const body = (await res.json().catch(() => null)) as
@@ -88,9 +124,25 @@ export default function AssistPage() {
         throw new Error(body?.error ?? `Assistant request failed (HTTP ${res.status})`);
       }
 
-      setResponse(body);
+      const assistantMsg: ChatMessage = {
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        role: 'assistant',
+        text: body.answer,
+        verified: Boolean(body.verified ?? body.verifiedNumbers),
+        refused: body.refused,
+        modelUsed: body.modelUsed,
+        fallbackUsed: body.fallbackUsed,
+        mode: body.mode,
+        unavailable: body.unavailable,
+        unavailableReason: body.unavailableReason,
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
     } catch {
-      setError('The assistant did not answer. Try again.');
+      setError(
+        lang === 'id'
+          ? 'Asisten tidak menjawab. Silakan coba lagi.'
+          : 'The assistant did not answer. Try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -101,8 +153,6 @@ export default function AssistPage() {
     void askQuestion(question);
   }
 
-  const isVerified = Boolean(response?.verified ?? response?.verifiedNumbers);
-
   return (
     <div className={styles.page}>
       <header className={styles.pageHeader}>
@@ -110,21 +160,35 @@ export default function AssistPage() {
           <div>
             <p className={styles.eyebrow}>
               {lang === 'id'
-                ? 'ASISTEN EUDR BILINGUAL · BERBASIS GEMINI'
-                : 'GROUNDED BILINGUAL AI ASSISTANT · GEMINI'}
+                ? 'ASISTEN EUDR BILINGUAL · MULTI-TURN GEMINI'
+                : 'GROUNDED BILINGUAL AI ASSISTANT · MULTI-TURN GEMINI'}
             </p>
             <h1 className={styles.title}>
               {lang === 'id'
-                ? 'Tanyakan status lahan, lot & batas panen'
-                : 'Ask about any plot, lot, or yield limit'}
+                ? 'Tanyakan status lahan, lot, EUDR & batas panen'
+                : 'Ask about any plot, lot, EUDR rule, or yield limit'}
             </h1>
           </div>
-          <span className={styles.metaBadge}>Number-checked · Zero hallucination</span>
+          <div className={styles.headerActions}>
+            <span className={styles.metaBadge}>Number-checked · Live + EUDR Context</span>
+            {messages.length > 0 ? (
+              <button
+                type="button"
+                className={styles.clearBtn}
+                onClick={() => {
+                  setMessages([]);
+                  setError(null);
+                }}
+              >
+                {lang === 'id' ? 'Bersihkan Chat' : 'Clear Chat'}
+              </button>
+            ) : null}
+          </div>
         </div>
         <p className={styles.lead}>
           {lang === 'id'
-            ? 'Jawaban berasal hanya dari catatan lahan dan lot JejakLahan. Setiap angka diverifikasi sebelum ditampilkan, dan pertanyaan di luar data ditolak.'
-            : 'Answers are strictly grounded in JejakLahan records. Every number is verified against saved evidence before rendering, and out-of-scope questions are refused.'}
+            ? 'Mendukung percakapan lanjutan dalam Bahasa Indonesia & English berdasarkan data lahan Supabase, lot ekspor, aturan EUDR Pasal 9, e-STDB, UU PDP, dan Akad Syariah.'
+            : 'Supports multi-turn conversations in English & Bahasa Indonesia grounded in live Supabase plots, export lots, EUDR Article 9 rules, GeoJSON specs, e-STDB, UU PDP, and Sharia Akad.'}
         </p>
       </header>
 
@@ -139,10 +203,7 @@ export default function AssistPage() {
               type="button"
               className={styles.questionBtn}
               disabled={loading}
-              onClick={() => {
-                setQuestion(item);
-                void askQuestion(item);
-              }}
+              onClick={() => void askQuestion(item)}
             >
               {item}
             </button>
@@ -156,47 +217,61 @@ export default function AssistPage() {
         </div>
       ) : null}
 
-      {response ? (
-        <section className={styles.answerDoc} aria-label="Assistant answer" aria-live="polite">
-          {askedQuestion ? (
-            <div className={styles.askedBubble}>
-              <span className={styles.askedLabel}>Question</span>
-              <p className={styles.askedText}>{askedQuestion}</p>
+      {messages.length > 0 || loading ? (
+        <section className={styles.chatThread} aria-label="Conversation" aria-live="polite">
+          {messages.map((msg) =>
+            msg.role === 'user' ? (
+              <div key={msg.id} className={styles.askedBubble}>
+                <span className={styles.askedLabel}>You</span>
+                <p className={styles.askedText}>{msg.text}</p>
+              </div>
+            ) : (
+              <div key={msg.id} className={styles.answerDoc}>
+                <div className={styles.answerBadges}>
+                  {msg.verified && !msg.refused ? (
+                    <span className={styles.verifiedBadge}>
+                      <span aria-hidden="true">✓</span>
+                      <span>Every number checked against records</span>
+                    </span>
+                  ) : null}
+                  {msg.refused ? (
+                    <span className={styles.refusedBadge}>
+                      <span aria-hidden="true">×</span>
+                      <span>Outside scope — refused</span>
+                    </span>
+                  ) : null}
+                </div>
+
+                <p className={styles.answerBody}>{msg.text}</p>
+
+                <footer className={styles.answerFooter}>
+                  <span className={styles.metaTag}>
+                    {msg.mode === 'cached' ? 'Cached records' : 'Live Gemini + verification'}
+                  </span>
+                  {msg.modelUsed ? (
+                    <span className={styles.metaTag}>model: {msg.modelUsed}</span>
+                  ) : null}
+                  {msg.fallbackUsed ? <span className={styles.metaTag}>fallback</span> : null}
+                  {msg.unavailable ? (
+                    <span className={styles.metaTag}>model unavailable</span>
+                  ) : null}
+                </footer>
+                {msg.unavailable && msg.unavailableReason ? (
+                  <p className={styles.unavailableNote} role="status">
+                    Live AI fallback used ({msg.unavailableReason}). Details: /api/diag
+                  </p>
+                ) : null}
+              </div>
+            )
+          )}
+          {loading ? (
+            <div className={styles.answerDoc}>
+              <p className={styles.answerBody}>
+                {lang === 'id' ? 'Memeriksa catatan JejakLahan…' : 'Checking JejakLahan records…'}
+              </p>
             </div>
           ) : null}
-
-          <div className={styles.answerBodyWrap}>
-            <div className={styles.answerBadges}>
-              {isVerified && !response.refused ? (
-                <span className={styles.verifiedBadge}>
-                  <span aria-hidden="true">✓</span>
-                  <span>Every number checked against the records</span>
-                </span>
-              ) : null}
-              {response.refused ? (
-                <span className={styles.refusedBadge}>
-                  <span aria-hidden="true">×</span>
-                  <span>Outside scope — refused</span>
-                </span>
-              ) : null}
-            </div>
-
-            <p className={styles.answerBody}>{response.answer}</p>
-
-            <footer className={styles.answerFooter}>
-              <span className={styles.metaTag}>
-                {response.mode === 'cached' ? 'Cached records' : 'Live Gemini + verification'}
-              </span>
-              <span className={styles.metaTag}>model: {response.modelUsed}</span>
-              {response.fallbackUsed ? <span className={styles.metaTag}>fallback</span> : null}
-              {response.unavailable ? <span className={styles.metaTag}>model unavailable</span> : null}
-            </footer>
-            {response.unavailable && response.unavailableReason ? (
-              <p className={styles.unavailableNote} role="status">
-                Live AI fallback used ({response.unavailableReason}). Details: /api/diag
-              </p>
-            ) : null}
-          </div>
+          <div ref={scrollEndRef} />
         </section>
       ) : null}
 
@@ -207,8 +282,8 @@ export default function AssistPage() {
             className={styles.input}
             placeholder={
               lang === 'id'
-                ? 'Ketik pertanyaan dalam Bahasa Indonesia atau English...'
-                : 'Ask a custom question in English or Bahasa Indonesia…'
+                ? 'Ketik pertanyaan atau tindak lanjut dalam Bahasa Indonesia atau English...'
+                : 'Ask a question or follow up in English or Bahasa Indonesia…'
             }
             aria-label="Compliance question"
             value={question}
@@ -220,7 +295,7 @@ export default function AssistPage() {
             className={styles.submitBtn}
             disabled={loading || !question.trim()}
           >
-            {loading ? 'Checking…' : 'Ask'}
+            {loading ? 'Checking…' : lang === 'id' ? 'Kirim' : 'Ask'}
           </button>
         </form>
       </section>

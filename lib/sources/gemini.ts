@@ -397,17 +397,21 @@ export async function classifyFieldPhoto(params: {
   }
 }
 
-const ASSIST_SYSTEM_INSTRUCTION = `You are the JejakLahan due-diligence assistant.
-Answer ONLY using facts present in the provided JSON context. Reply in the same language as the question (English or Bahasa Indonesia).
-Rules:
-1. Every number in your answer must appear verbatim in the JSON context. Never invent or estimate numbers.
-2. NEVER claim a plot is free of deforestation or certified. Use "screened: no deforestation detected" ONLY for green-status plots. For blocked (red) or review-required (yellow) plots, state their rule hits (R1-R4) plainly and NEVER write "screened: no deforestation detected".
-3. Never output any numeric certainty or probability score.
-4. If the question cannot be answered from the provided JSON context, respond exactly with: "${ASSIST_REFUSAL_MESSAGE}"`;
+const ASSIST_SYSTEM_INSTRUCTION = `You are JejakLahan Assist, the bilingual (English and Bahasa Indonesia) EUDR compliance and plot-to-lot traceability assistant for Indonesian smallholder coffee and cocoa cooperatives, field mappers, exporters, and EU buyers.
+Answer using facts present in the provided Context JSON (which includes both liveWorkspace Supabase plots/lots like R01, R02, C-01..C-03, K-01..K-03, LOT-KINTAMANI-01, LOT-LUWU-COCOA-01, LOT-LAMPUNG-BLOCKED, demo fixtures P001..P008, and the curated knowledgeBase covering EUDR deadlines, Article 9, GeoJSON geometry rules, R1-R5 rules, e-STDB, UU PDP privacy, Sharia Akad, and Team TerraTrace).
+Reply naturally in the same language as the user's latest message (English or Bahasa Indonesia). For simple greetings ("hi", "hello", "halo"), briefly welcome the user and mention examples of what they can ask about plots, lots, or EUDR rules. Use the recent conversation history to resolve follow-up questions seamlessly.
+Strict rules:
+1. Every data number in your answer (hectares, kg, dates, counts, fees) must come verbatim from the Context JSON. Never invent or estimate figures.
+2. NEVER write that a plot is free of deforestation or certified; use "screened: no deforestation detected" ONLY for green/ready plots. For blocked (red) or review-required (yellow) plots, state their rule hits (R1-R4) plainly and NEVER write "screened: no deforestation detected". Note that EU importers submit the Due Diligence Statement (DDS) in EU TRACES if asked about filing.
+3. Never output any numeric certainty, confidence, or probability score.
+4. Cite the relevant plot ID, lot ID, dataset, or rule section concisely.
+5. Only if the question is completely unrelated to JejakLahan, coffee/cocoa traceability, EUDR, or the provided records, respond exactly with: "${ASSIST_REFUSAL_MESSAGE}"`;
 
 export async function askAssistantWithGemini(params: {
   question: string;
   context: unknown;
+  history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+  currentPath?: string;
   client?: GoogleGenAI;
 }): Promise<AssistGeminiResult> {
   assertServerOnly();
@@ -426,6 +430,14 @@ export async function askAssistantWithGemini(params: {
   }
 
   const sanitizedContext = stripConfidence(params.context);
+  const recentHistory = (params.history ?? []).slice(-8);
+  const historyBlock =
+    recentHistory.length > 0
+      ? `\n\nRecent Conversation History:\n${recentHistory
+          .map((turn) => `${turn.role === 'user' ? 'User' : 'Assistant'}: ${turn.text}`)
+          .join('\n')}`
+      : '';
+  const pathHint = params.currentPath ? `\n\nCurrent Page Path: ${params.currentPath}` : '';
 
   try {
     const { text, modelUsed, fallbackUsed } = await runWithModelFallback(client, async (model) => {
@@ -433,7 +445,7 @@ export async function askAssistantWithGemini(params: {
         model,
         store: false,
         system_instruction: ASSIST_SYSTEM_INSTRUCTION,
-        input: `Context JSON:\n${JSON.stringify(sanitizedContext)}\n\nQuestion:\n${params.question}`,
+        input: `Context JSON:\n${JSON.stringify(sanitizedContext)}${pathHint}${historyBlock}\n\nCurrent Question:\n${params.question}`,
       });
       return interaction.output_text;
     });
