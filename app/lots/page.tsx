@@ -310,7 +310,7 @@ export default function LotsPage() {
                           {meta.crop === 'cocoa' ? 'Cocoa' : 'Coffee'} &middot; HS {meta.hsCode}
                         </span>
                       )}
-                      {meta?.isExample && <span className={styles.exampleTag}>Example fixture</span>}
+                      {meta?.isExample && <span className={styles.exampleTag}>Sample data</span>}
                     </div>
                     <p className={styles.lotName}>{evaluation.lot.name}</p>
                     <p className={styles.lotBuyer}>{evaluation.lot.buyerLabel}</p>

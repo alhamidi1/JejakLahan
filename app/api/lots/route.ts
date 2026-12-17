@@ -80,8 +80,8 @@ export async function GET() {
       {
         crop: 'coffee' as const,
         hsCode: '0901',
-        cooperativeName: 'Example Fixture Coop',
-        exporterName: 'PT Nusantara Origin Exports (Example)',
+        cooperativeName: 'Example Cooperative',
+        exporterName: 'Example Exporter',
         shariaAkad: 'Akad Wakalah & Ijarah — Rp 0 Farmer Fee',
         isExample: true,
       },

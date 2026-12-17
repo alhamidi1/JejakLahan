@@ -63,7 +63,7 @@ export default async function LotPrintPackPage({
         <section className={styles.metaGrid}>
           <div>
             <span>Operator / Exporter</span>
-            <strong>{lot.exporterName ?? 'PT Nusantara Origin Exports'}</strong>
+            <strong>{lot.exporterName ?? 'Example Exporter'}</strong>
           </div>
           <div>
             <span>EU Importer / Buyer</span>
@@ -77,7 +77,7 @@ export default async function LotPrintPackPage({
           </div>
           <div>
             <span>Cooperative / BUMDes</span>
-            <strong>{lot.cooperativeName ?? 'Partner Cooperative'}</strong>
+            <strong>{lot.cooperativeName ?? 'Example Cooperative'}</strong>
           </div>
           <div>
             <span>Traced Delivery Total</span>

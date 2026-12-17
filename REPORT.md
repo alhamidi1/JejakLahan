@@ -172,3 +172,16 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+---
+
+## 10. Example Buyer/Exporter/Coop & Sample Plot Labeling
+
+- **Seed Data, Fallbacks & Live Supabase Sync (`lib/data/seed.ts`, `lib/supabase/server.ts`, `lib/supabase/store.ts`, API routes, `scripts/seed-supabase.mjs`):**
+  - Renamed fictional buyers (`LOT-KINTAMANI-01`, `LOT-LUWU-COCOA-01`, `LOT-LAMPUNG-BLOCKED`) to `Example Buyer A (EU)`, `Example Buyer B (EU)`, and `Example Buyer C (EU)`, exporter to `Example Exporter`, and cooperatives/farms to `Example Cooperative`.
+  - Tagged made-up sample plots (`C-01`, `C-02`, `C-03`, `K-01`, `K-02`, `K-03`) as `isReal: false, isExample: true` while keeping Lampung Barat ground-truth benchmarks (`R01`, `R02`) as `isReal: true, isExample: false`, and synced the live Supabase database via `node scripts/seed-supabase.mjs`.
+- **UI Sample Labels (`LandingClient.tsx`, `app/passport/[lotId]/page.tsx`, `ExploreClient.tsx`, `DashboardClient.tsx`, `app/lots/page.tsx`):**
+  - Added clear `Sample plot` / `Sample data` pills across the homepage plot switcher & lot cards, passport headers & per-plot rows, map explorer chips/evidence panel, exporter dashboard, and lots ledger.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

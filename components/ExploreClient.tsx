@@ -163,7 +163,10 @@ export default function ExploreClient({
             >
               <span className={styles.chipDot} style={{ backgroundColor: st.mapHex }} />
               <span>{p.id}</span>
-              <span className={styles.chipCrop}>{p.crop === 'cocoa' ? 'Cocoa' : 'Coffee'}</span>
+              <span className={styles.chipCrop}>
+                {p.crop === 'cocoa' ? 'Cocoa' : 'Coffee'}
+                {p.isExample ? ' · Sample' : ''}
+              </span>
             </button>
           );
         })}
@@ -195,12 +198,17 @@ export default function ExploreClient({
             screen={selectedStandardPlot ? screensByPlotId[selectedStandardPlot.id] ?? null : null}
             screenMeta={
               selectedStandardPlot
-                ? screenMetaByPlotId[selectedStandardPlot.id] ?? { mode: 'live', mock: false }
+                ? screenMetaByPlotId[selectedStandardPlot.id] ?? {
+                    mode: 'live',
+                    mock: Boolean(selectedRealPlot?.isExample),
+                  }
                 : undefined
             }
             cropLabel={
               selectedRealPlot
-                ? `${selectedRealPlot.crop.toUpperCase()} · ${selectedRealPlot.cooperativeName}`
+                ? `${selectedRealPlot.crop.toUpperCase()} · ${selectedRealPlot.cooperativeName}${
+                    selectedRealPlot.isExample ? ' · Sample plot' : ''
+                  }`
                 : undefined
             }
             imagery={

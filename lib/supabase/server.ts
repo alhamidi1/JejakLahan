@@ -18,14 +18,14 @@ export const DEMO_USERS: Record<
   exporter: {
     email: 'exporter@jejaklahan.id',
     fullName: 'Raka Pratama (Exporter Compliance)',
-    orgName: 'PT Nusantara Origin Exports',
+    orgName: 'Example Exporter',
     homePath: '/dashboard',
     deviceHint: 'Laptop / Tablet',
   },
   cooperative: {
     email: 'coop@jejaklahan.id',
     fullName: 'Siti Aminah (BUMDes / Cooperative)',
-    orgName: 'Koperasi Kopi Kintamani & Kakao Luwu',
+    orgName: 'Example Cooperative',
     homePath: '/dashboard?tab=cooperative',
     deviceHint: 'Laptop or Phone',
   },

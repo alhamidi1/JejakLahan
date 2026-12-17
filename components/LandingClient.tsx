@@ -575,6 +575,11 @@ export default function LandingClient({
                     >
                       <div className={styles.plotSwitchLeft}>
                         <span className={styles.plotIdBadge}>{plot.id}</span>
+                        {plot.isExample ? (
+                          <span className={styles.sampleTag}>Sample plot</span>
+                        ) : (
+                          <span className={styles.realTag}>Real plot</span>
+                        )}
                         <div>
                           <div className={styles.plotSwitchName}>{plot.name}</div>
                           <div className={styles.plotSwitchMeta}>
@@ -603,7 +608,14 @@ export default function LandingClient({
             {selectedPlot && selectedScreen && selectedPres && (
               <div className={styles.inspectorCard}>
                 <div className={styles.inspectorTop}>
-                  <span className={styles.inspectorPlotCode}>{selectedPlot.id}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <span className={styles.inspectorPlotCode}>{selectedPlot.id}</span>
+                    {selectedPlot.isExample ? (
+                      <span className={styles.sampleTag}>Sample plot &middot; Sample data</span>
+                    ) : (
+                      <span className={styles.realTag}>Real satellite benchmark</span>
+                    )}
+                  </div>
                   <span
                     className={styles.statusPill}
                     style={{
@@ -703,7 +715,10 @@ export default function LandingClient({
                 >
                   <div className={styles.lotPreviewTop}>
                     <span className={styles.lotIdTag}>{lot.id}</span>
-                    <span className={styles.hsBadge}>HS {lot.hsCode}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      {lot.isExample && <span className={styles.sampleTag}>Sample data</span>}
+                      <span className={styles.hsBadge}>HS {lot.hsCode}</span>
+                    </div>
                   </div>
                   <h3>{lot.name}</h3>
                   <p className={styles.lotMeta}>

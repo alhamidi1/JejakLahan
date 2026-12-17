@@ -480,7 +480,10 @@ export default function DashboardClient({
                 >
                   <span className={styles.chipDot} style={{ backgroundColor: st.mapHex }} />
                   <span>{p.id}</span>
-                  <span className={styles.chipMeta}>{p.crop}</span>
+                  <span className={styles.chipMeta}>
+                    {p.crop}
+                    {p.isExample ? ' · sample' : ''}
+                  </span>
                 </button>
               );
             })}
@@ -512,12 +515,17 @@ export default function DashboardClient({
                 screen={selectedStandardPlot ? screensByPlotId[selectedStandardPlot.id] ?? null : null}
                 screenMeta={
                   selectedStandardPlot
-                    ? screenMetaByPlotId[selectedStandardPlot.id] ?? { mode: 'live', mock: false }
+                    ? screenMetaByPlotId[selectedStandardPlot.id] ?? {
+                        mode: 'live',
+                        mock: Boolean(selectedRealPlot?.isExample),
+                      }
                     : undefined
                 }
                 cropLabel={
                   selectedRealPlot
-                    ? `${selectedRealPlot.crop.toUpperCase()} · ${selectedRealPlot.cooperativeName}`
+                    ? `${selectedRealPlot.crop.toUpperCase()} · ${selectedRealPlot.cooperativeName}${
+                        selectedRealPlot.isExample ? ' · Sample plot' : ''
+                      }`
                     : undefined
                 }
                 imagery={

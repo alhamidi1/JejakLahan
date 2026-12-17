@@ -213,6 +213,16 @@
   border-radius: 6px;
 }
 
+.sampleChip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+}
+
 .statusBadge {
   display: inline-flex;
   align-items: center;

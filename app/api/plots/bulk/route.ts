@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const suffix = String(Math.floor(1000 + Math.random() * 8999));
     const farmerId = `F-B${suffix}`;
     const plotId = `B-${suffix}`;
-    const farmName = item.crop === 'cocoa' ? 'Koperasi Kakao Luwu' : 'Koperasi Kopi Kintamani';
+    const farmName = 'Example Cooperative';
     const farmId = item.crop === 'cocoa' ? 'FARM-LUWU' : item.farmId;
 
     const screened = await runPlotScreening({

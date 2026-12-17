@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     .eq('id', data.farmId)
     .maybeSingle();
 
-  const farmName = farmRow?.cooperative_name ?? 'Koperasi Kopi Kintamani';
+  const farmName = farmRow?.cooperative_name ?? 'Example Cooperative';
   const region = farmRow?.region ?? 'Indonesia';
 
   const suffix = String(Math.floor(1000 + Math.random() * 8999));

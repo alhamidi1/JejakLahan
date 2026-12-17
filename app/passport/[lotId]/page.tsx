@@ -80,7 +80,7 @@ export default async function PassportPage({ params }: PassportPageProps) {
                 <span>{isReady ? 'Ready to export' : 'Blocked'}</span>
               </span>
               <span className={styles.metaBadge}>
-                {lot.isExample ? 'Example fixture' : 'Live Supabase Record'}
+                {lot.isExample ? 'Sample data' : 'Live Supabase Record'}
               </span>
               <span className={styles.metaBadge}>
                 {lot.crop === 'cocoa' ? 'Cocoa · HS 1801' : 'Coffee · HS 0901'}
@@ -99,8 +99,8 @@ export default async function PassportPage({ params }: PassportPageProps) {
           <p className={styles.subtitle}>{evidence.lotName}</p>
           <p className={styles.introCopy}>
             This public lot passport summarizes EUDR satellite due-diligence evidence for{' '}
-            <strong>{lot.exporterName ?? 'Indonesian Exporter'}</strong> via{' '}
-            <strong>{lot.cooperativeName ?? 'Partner Cooperative'}</strong>.{' '}
+            <strong>{lot.exporterName ?? 'Example Exporter'}</strong> via{' '}
+            <strong>{lot.cooperativeName ?? 'Example Cooperative'}</strong>.{' '}
             {isReady
               ? 'Every plot in this lot has passed post-2020 screening and is ready for EU buyer verification.'
               : 'Export is automatically blocked because one or more linked plots triggered a risk rule or review.'}
@@ -151,12 +151,17 @@ export default async function PassportPage({ params }: PassportPageProps) {
               const presentation = screen ? getStatusPresentation(screen) : null;
               const farmerCode = farmerIdByPlotId[plotEvidence.plotId] ?? 'F-PSEUDO';
 
+              const isSamplePlot =
+                /^(?:[CK]-\d+|P00[1-8])$/i.test(plotEvidence.plotId) ||
+                lot.id.startsWith('LOT-DEMO');
+
               return (
                 <li key={plotEvidence.plotId} className={styles.plotRow}>
                   <div className={styles.plotRowHeader}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                       <span className={styles.plotId}>{plotEvidence.plotId}</span>
                       <span className={styles.farmerCodeChip}>Farmer ID: {farmerCode}</span>
+                      {isSamplePlot && <span className={styles.sampleChip}>Sample plot</span>}
                     </div>
                     {presentation ? (
                       <span
