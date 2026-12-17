@@ -3,11 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
-import type { UserRole } from '@/lib/data/seed';
+import { getRoleHomePath, type ActiveUserRole } from '@/lib/auth/roles';
 import styles from './login.module.css';
 
 interface RoleCardInfo {
-  role: UserRole;
+  role: ActiveUserRole;
   code: string;
   titleEn: string;
   titleId: string;
@@ -24,8 +24,8 @@ const ROLE_CARDS: RoleCardInfo[] = [
     titleEn: 'Exporter Compliance Officer',
     titleId: 'Petugas Kepatuhan Eksportir',
     device: 'Laptop / Tablet',
-    descEn: 'Live Realtime map, bulk CSV/GeoJSON upload, EU GeoJSON export & Due Diligence packs.',
-    descId: 'Peta Realtime, unggah massal CSV/GeoJSON, ekspor GeoJSON UE & pak uji tuntas.',
+    descEn: 'Satellite screening map, bulk CSV/GeoJSON upload, compliance review queue, export lots & EU GeoJSON packs.',
+    descId: 'Peta satelit, unggah massal CSV/GeoJSON, antrean tinjauan kepatuhan, lot & ekspor GeoJSON UE.',
     target: '/dashboard',
   },
   {
@@ -34,9 +34,9 @@ const ROLE_CARDS: RoleCardInfo[] = [
     titleEn: 'Cooperative / BUMDes Admin',
     titleId: 'Admin Koperasi / BUMDes',
     device: 'Laptop or Phone',
-    descEn: 'Manage smallholder farmer registry (UU PDP) and print A4 Farmer ID QR cards.',
-    descId: 'Kelola daftar petani (UU PDP) dan cetak kartu QR ID Petani ukuran A4.',
-    target: '/dashboard?tab=cooperative',
+    descEn: 'Smallholder farmer UU PDP registry, printable A4 Farmer ID QR cards, and harvest collection with 900 kg/ha yield-cap checks.',
+    descId: 'Daftar petani UU PDP, cetak kartu QR ID Petani A4, dan catat panen dengan batas 900 kg/ha.',
+    target: '/cooperative',
   },
   {
     role: 'mapper',
@@ -48,26 +48,6 @@ const ROLE_CARDS: RoleCardInfo[] = [
     descId: 'Gambar poligon atau tempel GPS 6-desimal, persetujuan UU PDP & foto lapangan.',
     target: '/mapper',
   },
-  {
-    role: 'collection_point',
-    code: '04',
-    titleEn: 'Collection-Point Operator',
-    titleId: 'Operator Titik Kumpul',
-    device: 'Mobile Station App',
-    descEn: 'Scan/enter Farmer ID, record harvested kg into export lots with live 900 kg/ha yield cap.',
-    descId: 'Pindai/ketik ID Petani, catat panen kg ke lot dengan pengawasan batas 900 kg/ha.',
-    target: '/collection',
-  },
-  {
-    role: 'reviewer',
-    code: '05',
-    titleEn: 'Compliance Reviewer',
-    titleId: 'Peninjau Kepatuhan',
-    device: 'Audit Desk',
-    descEn: 'Resolve uncertain yellow plots with evidence logs. Cannot override R1 post-2020 loss.',
-    descId: 'Selesaikan lahan kuning dengan bukti. Tidak dapat membatalkan blokir hutan R1.',
-    target: '/review',
-  },
 ];
 
 export default function LoginPage() {
@@ -75,7 +55,7 @@ export default function LoginPage() {
   const { lang } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loadingRole, setLoadingRole] = useState<UserRole | null>(null);
+  const [loadingRole, setLoadingRole] = useState<ActiveUserRole | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,13 +92,12 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string; profile?: { role: UserRole } };
+      const json = (await res.json()) as { ok?: boolean; error?: string; profile?: { role: string } };
       if (!res.ok || !json.ok) {
         setError(json.error ?? 'Invalid email or password');
         return;
       }
-      const match = ROLE_CARDS.find((c) => c.role === json.profile?.role);
-      router.push(match?.target ?? '/dashboard');
+      router.push(getRoleHomePath(json.profile?.role));
       router.refresh();
     } catch {
       setError('Network error during sign-in');

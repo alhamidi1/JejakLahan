@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/mapper', '/collection', '/review'];
+const PROTECTED_PREFIXES = ['/dashboard', '/cooperative', '/mapper', '/collection', '/review', '/lots'];
 
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

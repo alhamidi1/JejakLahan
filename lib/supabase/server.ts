@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getRoleHomePath, normalizeRole, type ActiveUserRole } from '@/lib/auth/roles';
 import type { UserRole } from '@/lib/data/seed';
 
 export interface UserProfile {
@@ -26,7 +28,7 @@ export const DEMO_USERS: Record<
     email: 'coop@jejaklahan.id',
     fullName: 'Siti Aminah (BUMDes / Cooperative)',
     orgName: 'Example Cooperative',
-    homePath: '/dashboard?tab=cooperative',
+    homePath: '/cooperative',
     deviceHint: 'Laptop or Phone',
   },
   mapper: {
@@ -145,4 +147,21 @@ export async function getAuthenticatedProfile(): Promise<UserProfile | null> {
   } catch {
     return null;
   }
+}
+
+export async function requireRole(
+  allowedRoles: ActiveUserRole[]
+): Promise<UserProfile & { role: ActiveUserRole }> {
+  const profile = await getAuthenticatedProfile();
+  if (!profile) {
+    redirect('/login');
+  }
+  const normalized = normalizeRole(profile.role);
+  if (!allowedRoles.includes(normalized)) {
+    redirect(getRoleHomePath(normalized));
+  }
+  return {
+    ...profile,
+    role: normalized,
+  };
 }

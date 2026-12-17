@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ChangeEvent } from 'react';
 import BrandLogo from '@/components/BrandLogo';
 import { useLanguage } from '@/components/LanguageProvider';
+import { ACTIVE_ROLES, ROLE_CONFIG, normalizeRole, type ActiveUserRole } from '@/lib/auth/roles';
 import type { UserRole } from '@/lib/data/seed';
 import type { AppMode } from '@/lib/env';
 import styles from './AppHeader.module.css';
@@ -22,14 +23,6 @@ export interface HeaderUserProfile {
   role: UserRole;
   orgName: string;
 }
-
-const ROLE_LABELS: Record<UserRole, { en: string; id: string; home: string }> = {
-  exporter: { en: 'Exporter Desk', id: 'Eksportir', home: '/dashboard' },
-  cooperative: { en: 'Cooperative / BUMDes', id: 'Koperasi / BUMDes', home: '/dashboard?tab=cooperative' },
-  mapper: { en: 'Village Mapper', id: 'Pemeta Lahan', home: '/mapper' },
-  collection_point: { en: 'Collection Point', id: 'Titik Kumpul', home: '/collection' },
-  reviewer: { en: 'Compliance Reviewer', id: 'Peninjau Kepatuhan', home: '/review' },
-};
 
 export default function AppHeader({
   env,
@@ -58,20 +51,18 @@ export default function AppHeader({
     { href: '/assist', label: t('navAssist') },
   ];
 
-  const workspaceLinks = [
-    { href: '/dashboard', label: t('navDashboard') },
-    { href: '/map', label: t('navMap') },
-    { href: '/mapper', label: t('navMapper') },
-    { href: '/collection', label: t('navCollection') },
-    { href: '/lots', label: t('navLots') },
-    { href: '/review', label: t('navReview') },
-    { href: '/assist', label: t('navAssist') },
-  ];
+  const activeRole: ActiveUserRole | null = initialProfile ? normalizeRole(initialProfile.role) : null;
+  const workspaceLinks = activeRole
+    ? ROLE_CONFIG[activeRole].navLinks.map((item) => ({
+        href: item.href,
+        label: lang === 'id' ? item.labelId : item.labelEn,
+      }))
+    : [];
 
-  const navLinks = initialProfile ? workspaceLinks : publicLinks;
+  const navLinks = activeRole ? workspaceLinks : publicLinks;
 
   async function handleRoleSwitch(e: ChangeEvent<HTMLSelectElement>) {
-    const nextRole = e.target.value as UserRole;
+    const nextRole = e.target.value as ActiveUserRole;
     if (!nextRole || switchingRole) return;
     setSwitchingRole(true);
     try {
@@ -81,7 +72,8 @@ export default function AppHeader({
         body: JSON.stringify({ role: nextRole }),
       });
       if (res.ok) {
-        const target = ROLE_LABELS[nextRole]?.home ?? '/dashboard';
+        const target = ROLE_CONFIG[nextRole]?.home ?? '/dashboard';
+        setDrawerOpen(false);
         router.push(target);
         router.refresh();
       }
@@ -109,7 +101,7 @@ export default function AppHeader({
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href={initialProfile ? '/dashboard' : '/'} className={styles.brand}>
+        <Link href={activeRole ? ROLE_CONFIG[activeRole].home : '/'} className={styles.brand}>
           <BrandLogo compact />
         </Link>
 
@@ -157,18 +149,18 @@ export default function AppHeader({
             {modeBadgeText}
           </span>
 
-          {initialProfile ? (
+          {activeRole ? (
             <div className={styles.roleControls}>
               <select
                 aria-label={t('roleSwitcherLabel')}
                 className={styles.roleSelect}
-                value={initialProfile.role}
+                value={activeRole}
                 disabled={switchingRole}
                 onChange={handleRoleSwitch}
               >
-                {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                {ACTIVE_ROLES.map((roleKey) => (
                   <option key={roleKey} value={roleKey}>
-                    {lang === 'id' ? ROLE_LABELS[roleKey].id : ROLE_LABELS[roleKey].en}
+                    {lang === 'id' ? ROLE_CONFIG[roleKey].labelId : ROLE_CONFIG[roleKey].labelEn}
                   </option>
                 ))}
               </select>
@@ -210,19 +202,19 @@ export default function AppHeader({
               </Link>
             ))}
 
-            {initialProfile ? (
+            {activeRole ? (
               <div className={styles.mobileRoleBox}>
                 <label className={styles.mobileRoleLabel}>
                   {t('roleSwitcherLabel')}
                   <select
                     className={styles.mobileRoleSelect}
-                    value={initialProfile.role}
+                    value={activeRole}
                     disabled={switchingRole}
                     onChange={handleRoleSwitch}
                   >
-                    {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                    {ACTIVE_ROLES.map((roleKey) => (
                       <option key={roleKey} value={roleKey}>
-                        {lang === 'id' ? ROLE_LABELS[roleKey].id : ROLE_LABELS[roleKey].en}
+                        {lang === 'id' ? ROLE_CONFIG[roleKey].labelId : ROLE_CONFIG[roleKey].labelEn}
                       </option>
                     ))}
                   </select>

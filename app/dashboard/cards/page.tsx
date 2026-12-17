@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import PrintCertificateButton from '@/components/PrintCertificateButton';
 import { generateQrSvg } from '@/lib/qr';
+import { requireRole } from '@/lib/supabase/server';
 import { loadAuthenticatedFarmers, loadWorkspaceSnapshot } from '@/lib/supabase/store';
 import styles from './cards.module.css';
 
 export const dynamic = 'force-dynamic';
 
 export default async function FarmerCardsPrintPage() {
-  const [farmers, snapshot] = await Promise.all([
+  const [, farmers, snapshot] = await Promise.all([
+    requireRole(['cooperative']),
     loadAuthenticatedFarmers(),
     loadWorkspaceSnapshot(),
   ]);
@@ -27,8 +29,8 @@ export default async function FarmerCardsPrintPage() {
         </div>
         <div className={styles.actions}>
           <PrintCertificateButton />
-          <Link href="/dashboard?tab=cooperative" className={styles.backLink}>
-            &larr; Back to Cooperative Registry
+          <Link href="/cooperative" className={styles.backLink}>
+            &larr; Back to Cooperative Hub
           </Link>
         </div>
       </header>

@@ -1,4 +1,5 @@
 import CollectionClient from '@/components/CollectionClient';
+import { requireRole } from '@/lib/supabase/server';
 import { loadAuthenticatedFarmers, loadWorkspaceSnapshot } from '@/lib/supabase/store';
 
 export const dynamic = 'force-dynamic';
@@ -8,8 +9,9 @@ export default async function CollectionPage({
 }: {
   searchParams: Promise<{ farmerId?: string }>;
 }) {
-  const { farmerId } = await searchParams;
-  const [snapshot, farmers] = await Promise.all([
+  const [{ farmerId }, , snapshot, farmers] = await Promise.all([
+    searchParams,
+    requireRole(['cooperative']),
     loadWorkspaceSnapshot(),
     loadAuthenticatedFarmers(),
   ]);

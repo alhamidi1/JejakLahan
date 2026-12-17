@@ -8,7 +8,6 @@ import { useLanguage } from '@/components/LanguageProvider';
 import { MapView } from '@/components/MapView';
 import type { CropType, RealDelivery, RealLot, RealPlot } from '@/lib/data/seed';
 import {
-  getStatusLabelByLang,
   getStatusStyle,
   isStatusBlocked,
   isStatusReady,
@@ -17,7 +16,6 @@ import {
 import { computePolygonAreaHa } from '@/lib/geo/area';
 import type { GeoJsonGeometry, Plot, ScreenResult } from '@/lib/rules/types';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
-import type { FarmerDirectoryItem } from '@/lib/supabase/store';
 import styles from '../app/dashboard/dashboard.module.css';
 
 interface BulkItemInput {
@@ -114,23 +112,16 @@ export default function DashboardClient({
   initialScreens,
   initialLots,
   initialDeliveries,
-  initialFarmers,
-  initialTab = 'overview',
   userRoleLabel,
 }: {
   initialPlots: RealPlot[];
   initialScreens: Record<string, ScreenResult>;
   initialLots: RealLot[];
   initialDeliveries: RealDelivery[];
-  initialFarmers: FarmerDirectoryItem[];
-  initialTab?: string;
   userRoleLabel: string;
 }) {
   const router = useRouter();
   const { lang } = useLanguage();
-  const [tab, setTab] = useState<'overview' | 'cooperative'>(
-    initialTab === 'cooperative' ? 'cooperative' : 'overview'
-  );
   const [screensByPlotId, setScreensByPlotId] = useState<Record<string, ScreenResult>>(initialScreens);
   const [screenMetaByPlotId, setScreenMetaByPlotId] = useState<Record<string, ScreenMeta>>({});
   const [cropFilter, setCropFilter] = useState<'all' | CropType>('all');
@@ -354,23 +345,12 @@ export default function DashboardClient({
           </p>
         </div>
 
-        <div className={styles.tabGroup}>
-          <button
-            type="button"
-            onClick={() => setTab('overview')}
-            className={`${styles.tabBtn} ${tab === 'overview' ? styles.tabBtnActive : ''}`}
-          >
-            Exporter Operations
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('cooperative')}
-            className={`${styles.tabBtn} ${tab === 'cooperative' ? styles.tabBtnActive : ''}`}
-          >
-            Cooperative &amp; UU PDP Registry ({initialFarmers.length})
-          </button>
-          <Link href="/dashboard/cards" className={styles.cardsLink}>
-            Print A4 Farmer QR Cards &rarr;
+        <div className={styles.quickActions}>
+          <Link href="/lots" className={styles.goldAction}>
+            Export Lots &amp; GeoJSON &rarr;
+          </Link>
+          <Link href="/review" className={styles.outlineAction}>
+            Compliance Review &rarr;
           </Link>
         </div>
       </header>
@@ -388,9 +368,7 @@ export default function DashboardClient({
         </div>
       )}
 
-      {tab === 'overview' ? (
-        <>
-          <div className={styles.toolbar}>
+      <div className={styles.toolbar}>
             <div className={styles.filters}>
               <select
                 aria-label="Filter by crop"
@@ -453,8 +431,8 @@ export default function DashboardClient({
             </div>
 
             <div className={styles.quickActions}>
-              <Link href="/mapper" className={styles.goldAction}>
-                + Map Plot (Phone)
+              <Link href="/review" className={styles.goldAction}>
+                Compliance Review ({counts.review})
               </Link>
               <Link href="/lots" className={styles.outlineAction}>
                 Export EU GeoJSON &rarr;
@@ -598,78 +576,6 @@ export default function DashboardClient({
               {resetStatus && <p className={styles.statusNote}>{resetStatus}</p>}
             </section>
           </div>
-        </>
-      ) : (
-        <section className={styles.coopCard}>
-          <div className={styles.coopHeader}>
-            <div>
-              <h2>Cooperative Member &amp; UU PDP Consent Registry</h2>
-              <p>
-                Personal farmer names and phone numbers are visible ONLY to signed-in cooperative &amp;
-                exporter officers — never on public buyer passports.
-              </p>
-            </div>
-            <Link href="/dashboard/cards" className={styles.goldAction}>
-              Open Printable A4 QR Cards &rarr;
-            </Link>
-          </div>
-
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Farmer ID</th>
-                  <th>Farmer Name</th>
-                  <th>Phone</th>
-                  <th>Cooperative</th>
-                  <th>UU PDP Consent</th>
-                  <th>Mapped Plot &amp; Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {initialFarmers.map((f) => {
-                  const plot = initialPlots.find((p) => p.farmerId === f.id);
-                  const sc = plot ? screensByPlotId[plot.id] : undefined;
-                  const st = sc ? getStatusStyle(sc.status) : null;
-                  return (
-                    <tr key={f.id}>
-                      <td className={styles.mono}>{f.id}</td>
-                      <td>{f.fullName}</td>
-                      <td className={styles.mono}>{f.phone ?? '—'}</td>
-                      <td>{f.cooperativeName}</td>
-                      <td>
-                        {f.consentSigned
-                          ? `Signed (${f.consentVersion})`
-                          : 'Pending'}
-                      </td>
-                      <td>
-                        {plot ? (
-                          <span>
-                            {plot.id}{' '}
-                            {st && sc ? (
-                              <span
-                                style={{
-                                  color: st.colorHex,
-                                  fontWeight: 700,
-                                  marginLeft: '0.35rem',
-                                }}
-                              >
-                                {st.symbol} {getStatusLabelByLang(sc.status, lang)}
-                              </span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          'Not mapped yet'
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

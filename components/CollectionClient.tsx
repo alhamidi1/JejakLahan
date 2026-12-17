@@ -142,8 +142,8 @@ export default function CollectionClient({
             accepting green beans into an EU-bound export lot.
           </p>
         </div>
-        <Link href="/lots" className={styles.lotsLink}>
-          Open Export Lots &rarr;
+        <Link href="/cooperative" className={styles.lotsLink}>
+          &larr; Back to Cooperative Hub
         </Link>
       </header>
 

@@ -198,3 +198,20 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 12. Isolated 3-Role Workspace Architecture (`exporter`, `cooperative`, `mapper`)
+
+- **Centralized Role Configuration & Server Guards (`lib/auth/roles.ts`, `lib/supabase/server.ts`, `middleware.ts`, `app/api/deliveries/route.ts`):**
+  - Consolidated the workspace into 3 strictly separated roles (`exporter`, `cooperative`, `mapper`), mapping any legacy `collection_point` or `reviewer` sessions cleanly to `cooperative` and `exporter`.
+  - Added `requireRole(allowedRoles)` in `lib/supabase/server.ts` so every private page enforces authentication and redirects cross-role navigation to that user's own home path (`/dashboard`, `/cooperative`, or `/mapper`).
+  - Added `/cooperative` and `/lots` to `PROTECTED_PREFIXES` in `middleware.ts`, and restricted `POST /api/deliveries` to cooperative collection workflows.
+- **Role-Scoped Navigation & Login (`components/AppHeader.tsx`, `app/login/page.tsx`):**
+  - Updated `/login` to present 3 role cards (`Exporter Compliance Officer`, `Cooperative / BUMDes Admin`, `Village Field Mapper`).
+  - Replaced the shared 7-link workspace navbar in `AppHeader` with role-specific links (`Exporter`: `Exporter Desk`, `Export Lots`, `Compliance Review`; `Cooperative`: `Cooperative Hub`, `Harvest Collection`, `Farmer QR Cards`; `Mapper`: `Field Mapper`) while retaining the 3-role Booth Switcher dropdown in the header.
+- **Unique Role Dashboards & Cross-Link Cleanup:**
+  - **Exporter (`/dashboard`, `/lots`, `/review`):** Stripped the Cooperative tab, UU PDP registry, `/dashboard/cards`, and `/mapper` links from `DashboardClient.tsx`; moved lots UI into `components/LotsClient.tsx` with `requireRole(['exporter'])` on `app/lots/page.tsx` and `app/review/page.tsx`.
+  - **Cooperative (`/cooperative`, `/collection`, `/dashboard/cards`):** Built a dedicated Cooperative Hub (`app/cooperative/page.tsx`, `components/CooperativeClient.tsx`, `app/cooperative/cooperative.module.css`) featuring UU PDP member consent status, A4 QR ID cards, and harvest deliveries (`900 kg/ha` season cap) with zero Exporter features; guarded `/collection` and `/dashboard/cards` with `requireRole(['cooperative'])` and pointed back links to `/cooperative`.
+  - **Mapper (`/mapper`):** Added `requireRole(['mapper'])` to `app/mapper/page.tsx` and replaced `/dashboard` and `/collection` links in `MapperClient.tsx` with a native `+ Map another plot` workflow reset.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

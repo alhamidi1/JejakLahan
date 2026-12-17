@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
 import { MapView } from '@/components/MapView';
@@ -529,15 +528,22 @@ export default function MapperClient({
               </div>
               <p className={styles.resultSentence}>{savedResult.headlineSentence}</p>
               <div className={styles.resultActions}>
-                <Link href="/dashboard" className={styles.resultLink}>
-                  View Live on Exporter Desk &rarr;
-                </Link>
-                <Link
-                  href={`/collection?farmerId=${encodeURIComponent(savedResult.farmerId)}`}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSavedResult(null);
+                    setDraftCorners([]);
+                    setFarmerName('');
+                    setFarmerPhone('');
+                    setConsentSigned(false);
+                    setPhotoResult(null);
+                    setPhotoMessage(null);
+                    setError(null);
+                  }}
                   className={styles.resultLink}
                 >
-                  Log Harvest at Collection Point &rarr;
-                </Link>
+                  + Map another plot
+                </button>
               </div>
             </div>
           )}

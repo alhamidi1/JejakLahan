@@ -19,9 +19,9 @@ export async function POST(request: Request) {
   if (!profile) {
     return NextResponse.json({ ok: false, error: 'Authentication required' }, { status: 401 });
   }
-  if (!['collection_point', 'cooperative', 'exporter'].includes(profile.role)) {
+  if (!['cooperative', 'collection_point'].includes(profile.role)) {
     return NextResponse.json(
-      { ok: false, error: 'Only collection point, cooperative, or exporter roles can log deliveries' },
+      { ok: false, error: 'Only cooperative admins can log harvest deliveries' },
       { status: 403 }
     );
   }
