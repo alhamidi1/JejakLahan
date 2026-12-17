@@ -238,7 +238,7 @@ export const SEED_REAL_PLOTS: RealPlot[] = [
     plantingYear: 2022,
     hasFarmRecord: true,
     yieldCapKg: Math.round(4.89 * 900),
-    geometry: makeBoxPolygon(104.06734, -5.30192, 0.001, 0.00099),
+    geometry: makeBoxPolygon(104.0673, -5.302, 0.0011, 0.001),
     isReal: true,
     isExample: false,
     beforeImageUrl: '/evidence/r01-before-2021-06-27.jpg',

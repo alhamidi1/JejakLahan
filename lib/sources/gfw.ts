@@ -106,6 +106,7 @@ export interface GfwScreeningOutput {
   cachedAt: string;
   ageSeconds: number;
   geostoreId: string | null;
+  geometrySignature?: string;
 }
 
 function assertServerOnly(): void {
@@ -464,10 +465,11 @@ export async function fetchGfwSourceBundle(
   const date = options.date ?? todayUtcDate();
   const cacheKey = screenCacheKey(plot.id, date);
   const nowIso = new Date().toISOString();
+  const geometrySignature = JSON.stringify(plot.geometry);
 
   if (!options.bypassCache) {
     const cached = await getCached<GfwScreeningOutput>(cacheKey);
-    if (cached.hit && cached.value) {
+    if (cached.hit && cached.value && cached.value.geometrySignature === geometrySignature) {
       return {
         ...cached.value,
         cached: true,
@@ -715,6 +717,7 @@ export async function fetchGfwSourceBundle(
       cachedAt: new Date().toISOString(),
       ageSeconds: 0,
       geostoreId: null,
+      geometrySignature,
     };
 
     const allSucceeded =
