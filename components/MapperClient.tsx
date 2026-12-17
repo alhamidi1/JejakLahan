@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import CameraCaptureModal from '@/components/CameraCaptureModal';
 import { useLanguage } from '@/components/LanguageProvider';
 import { MapView } from '@/components/MapView';
+import { compressImageFile, localIsoDate } from '@/lib/client/image';
 import type { CropType, RealPlot, SeedFarm } from '@/lib/data/seed';
 import { getStatusLabelByLang, getStatusStyle } from '@/lib/format/status';
 import { computePolygonAreaHa, roundCoord } from '@/lib/geo/area';
@@ -55,6 +57,9 @@ export default function MapperClient({
   const [consentSigned, setConsentSigned] = useState<boolean>(false);
 
   const [photoChecking, setPhotoChecking] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoSizeKb, setPhotoSizeKb] = useState<number | null>(null);
   const [photoResult, setPhotoResult] = useState<{
     class: string;
     reason: string;
@@ -132,48 +137,55 @@ export default function MapperClient({
     setFarmId('FARM-LAMPUNG');
   }
 
-  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function processPhotoFile(file: File) {
     setPhotoChecking(true);
     setPhotoMessage(null);
     setPhotoResult(null);
 
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result ?? ''));
-        r.onerror = () => reject(new Error('Failed reading image'));
-        r.readAsDataURL(file);
-      });
-      const base64 = dataUrl.split(',')[1] ?? '';
-      const capturedAt = new Date().toISOString().slice(0, 10);
+      const compressed = await compressImageFile(file);
+      setPhotoPreviewUrl(compressed.previewUrl);
+      setPhotoSizeKb(compressed.sizeKb);
+
+      const todayLocal = localIsoDate();
       const res = await fetch('/api/photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          imageBase64: base64,
-          mimeType: file.type || 'image/jpeg',
-          capturedAt,
-          uploadedAt: capturedAt,
+          imageBase64: compressed.base64,
+          mimeType: compressed.mimeType,
+          capturedAt: todayLocal,
+          uploadedAt: todayLocal,
         }),
       });
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
         message?: string;
         data?: { class: string; reason: string; visible_evidence: string } | null;
-      };
-      if (json.ok && json.data) {
+      } | null;
+
+      if (!res.ok) {
+        setPhotoMessage(`Photo check failed (HTTP ${res.status}).`);
+        return;
+      }
+      if (json?.ok && json.data) {
         setPhotoResult(json.data);
-        setPhotoMessage('Gemini field-photo check attached (note: a 2026 photo never clears R1/R2).');
+        setPhotoMessage('Gemini field-photo check attached (note: a current photo never clears R1/R2).');
       } else {
-        setPhotoMessage(json.message ?? 'Photo check unavailable right now.');
+        setPhotoMessage(json?.message ?? 'Photo check unavailable right now.');
       }
     } catch {
-      setPhotoMessage('Photo check failed.');
+      setPhotoMessage('Could not process or upload photo. Try retaking a smaller photo.');
     } finally {
       setPhotoChecking(false);
     }
+  }
+
+  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processPhotoFile(file);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -449,23 +461,78 @@ export default function MapperClient({
             </div>
 
             <div className={styles.photoBox}>
-              <label className={styles.field}>
-                <span>Field Photo + Gemini Vision Check (Optional, R5)</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handlePhotoUpload}
-                  className={styles.fileInput}
-                />
-              </label>
-              {photoChecking && <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>}
-              {photoResult && (
-                <p className={styles.photoResult}>
-                  Class: <strong>{photoResult.class}</strong> &mdash; {photoResult.reason}
-                </p>
+              <div className={styles.photoBoxHeader}>
+                <span className={styles.photoLabel}>
+                  Field Photo + Gemini Vision Check (Optional, R5)
+                </span>
+                {photoPreviewUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhotoPreviewUrl(null);
+                      setPhotoSizeKb(null);
+                      setPhotoResult(null);
+                      setPhotoMessage(null);
+                    }}
+                    className={styles.clearPhotoBtn}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+
+              <div className={styles.photoActionsRow}>
+                <button
+                  type="button"
+                  disabled={photoChecking}
+                  onClick={() => setCameraOpen(true)}
+                  className={styles.cameraBtn}
+                >
+                  Take Photo (Camera)
+                </button>
+                <label className={styles.uploadLabel}>
+                  <span>Upload Image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={photoChecking}
+                    onChange={handlePhotoUpload}
+                    className={styles.hiddenFileInput}
+                  />
+                </label>
+              </div>
+
+              {photoPreviewUrl && (
+                <div className={styles.photoPreviewRow}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Captured field preview"
+                    className={styles.photoPreviewThumb}
+                  />
+                  <div className={styles.photoPreviewMeta}>
+                    <span className={styles.photoMetaLine}>
+                      Compressed JPEG ({photoSizeKb ?? '?'} KB)
+                    </span>
+                    {photoChecking && (
+                      <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>
+                    )}
+                    {photoResult && (
+                      <p className={styles.photoResult}>
+                        Class: <strong>{photoResult.class}</strong> &mdash; {photoResult.reason}
+                      </p>
+                    )}
+                    {photoMessage && <p className={styles.photoNote}>{photoMessage}</p>}
+                  </div>
+                </div>
               )}
-              {photoMessage && <p className={styles.photoNote}>{photoMessage}</p>}
+
+              {!photoPreviewUrl && photoChecking && (
+                <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>
+              )}
+              {!photoPreviewUrl && photoMessage && (
+                <p className={styles.photoNote}>{photoMessage}</p>
+              )}
             </div>
 
             <label className={styles.consentRow}>
@@ -536,6 +603,8 @@ export default function MapperClient({
                     setFarmerName('');
                     setFarmerPhone('');
                     setConsentSigned(false);
+                    setPhotoPreviewUrl(null);
+                    setPhotoSizeKb(null);
                     setPhotoResult(null);
                     setPhotoMessage(null);
                     setError(null);
@@ -549,6 +618,14 @@ export default function MapperClient({
           )}
         </section>
       </div>
+
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => {
+          void processPhotoFile(file);
+        }}
+      />
     </div>
   );
 }

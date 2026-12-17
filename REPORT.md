@@ -240,3 +240,16 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 15. Field-Photo Check Fixes & Live Camera Capture (Map & Mapper)
+
+- **Timezone Date-Window Fix (`lib/sources/gemini.ts`, `app/api/photo/photo.test.ts`):**
+  - Expanded `futureToleranceMs` in `isWithinCaptureWindow()` from 5 minutes to 24 hours so local `YYYY-MM-DD` dates in Indonesia (UTC+7/+8/+9) are never falsely rejected as "in the future" against the UTC server clock, while still enforcing the 30-day lookback window and rejecting dates >1 day in the future (`photo.test.ts`: `5/5` passing).
+- **Client Image Compression & Live Camera Modal (`lib/client/image.ts`, `components/CameraCaptureModal.tsx`, `components/CameraCaptureModal.module.css`):**
+  - Added `compressImageFile()` to resize large camera/phone images down to `<= 1280px` JPEG before calling `/api/photo`, preventing `413 Payload Too Large` failures and speeding up Gemini Vision checks, plus `localIsoDate()` for local `YYYY-MM-DD` defaults.
+  - Built a live `CameraCaptureModal` using `navigator.mediaDevices.getUserMedia` (rear/front camera toggle, shutter capture, automatic stream track cleanup, and native `<input type="file" capture="environment">` fallback when browser camera access is unavailable).
+- **Updated Photo & Camera UI (`components/MapperClient.tsx`, `app/mapper/mapper.module.css`, `components/EvidencePanel.tsx`, `components/EvidencePanel.module.css`):**
+  - Both `/mapper` and the map evidence panel (`/explore`, `/dashboard`, `/map`) now offer separate **`Take Photo (Camera)`** and **`Upload Image` / `Upload photo`** controls, inline thumbnail previews, graceful HTTP error messages, and corrected cached live-check notices in `EvidencePanel`.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `100` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

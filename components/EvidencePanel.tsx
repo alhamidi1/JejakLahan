@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import CameraCaptureModal from '@/components/CameraCaptureModal';
+import { compressImageFile, localIsoDate } from '@/lib/client/image';
 import {
   formatCheckDate,
   formatClearancePlainGuidance,
@@ -144,28 +146,6 @@ function getExportImpactCopy(status: PlotStatus): string {
   return 'Export impact: Held from export until the open review item below is resolved.';
 }
 
-function readFileAsBase64(file: File): Promise<{ base64: string; mimeType: string }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const commaIdx = result.indexOf(',');
-      if (commaIdx === -1) {
-        reject(new Error('Could not read image file'));
-        return;
-      }
-      const header = result.slice(0, commaIdx);
-      const mimeMatch = header.match(/^data:([^;]+);base64$/i);
-      resolve({
-        base64: result.slice(commaIdx + 1),
-        mimeType: mimeMatch?.[1] || file.type || 'image/jpeg',
-      });
-    };
-    reader.onerror = () => reject(new Error('Could not read image file'));
-    reader.readAsDataURL(file);
-  });
-}
-
 function isFarmClassName(value: string): value is PhotoClass {
   return (FARM_PHOTO_CLASSES as readonly string[]).includes(value);
 }
@@ -186,9 +166,9 @@ export function EvidencePanel({
   activePlotIdRef.current = plot?.id ?? null;
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [capturedAt, setCapturedAt] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [capturedAt, setCapturedAt] = useState<string>(() => localIsoDate());
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoResult, setPhotoResult] = useState<PhotoCheckDisplay | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -197,6 +177,7 @@ export function EvidencePanel({
     setLiveError(null);
     setLiveStageIndex(0);
     setSelectedFile(null);
+    setPhotoPreviewUrl(null);
     setPhotoResult(null);
     setPhotoOpen(false);
   }, [plot?.id]);
@@ -295,9 +276,11 @@ export function EvidencePanel({
         ? 'Protected areas (R3) are not checked automatically in this demo.'
         : nextUnavailableHits.length > 0
           ? 'One satellite source could not be reached; held for manual check.'
-          : payload.cached || payload.mode === 'cached'
-            ? 'Showing saved result; live key unavailable.'
-            : null;
+          : payload.mode === 'cached'
+            ? 'Showing saved snapshot check.'
+            : payload.cached
+              ? 'Showing 24h cached live satellite check.'
+              : null;
 
       onScreenUpdated(targetPlotId, updatedResult, {
         mode: payload.mode ?? 'live',
@@ -314,13 +297,23 @@ export function EvidencePanel({
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
+  function selectPhotoFile(file: File | null) {
     setSelectedFile(file);
     setPhotoResult(null);
-    if (file) {
-      setPhotoOpen(true);
+    if (!file) {
+      setPhotoPreviewUrl(null);
+      return;
     }
+    setPhotoOpen(true);
+    void compressImageFile(file, 480, 0.75)
+      .then((c) => setPhotoPreviewUrl(c.previewUrl))
+      .catch(() => undefined);
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    selectPhotoFile(file);
   }
 
   async function handlePhotoSubmit(event: FormEvent<HTMLFormElement>) {
@@ -330,22 +323,23 @@ export function EvidencePanel({
     setPhotoLoading(true);
     setPhotoOpen(true);
     try {
-      const { base64, mimeType } = await readFileAsBase64(selectedFile);
-      const uploadedAt = new Date().toISOString().slice(0, 10);
+      const compressed = await compressImageFile(selectedFile);
+      setPhotoPreviewUrl(compressed.previewUrl);
+      const uploadedAt = localIsoDate();
 
       const response = await fetch('/api/photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           plotId: plot.id,
-          imageBase64: base64,
-          mimeType,
+          imageBase64: compressed.base64,
+          mimeType: compressed.mimeType,
           capturedAt,
           uploadedAt,
         }),
       });
 
-      const json = (await response.json()) as {
+      const json = (await response.json().catch(() => null)) as {
         ok?: boolean;
         attached?: boolean;
         unavailable?: boolean;
@@ -365,7 +359,18 @@ export function EvidencePanel({
           visible_evidence: string;
           capturedAt: string;
         } | null;
-      };
+      } | null;
+
+      if (!response.ok || !json) {
+        setPhotoResult({
+          ok: false,
+          attached: false,
+          unavailable: true,
+          message: `Photo check failed (HTTP ${response.status}).`,
+          data: null,
+        });
+        return;
+      }
 
       const extracted = json.data ?? json.photo ?? null;
 
@@ -639,15 +644,47 @@ export function EvidencePanel({
             </div>
 
             <form onSubmit={handlePhotoSubmit} className={styles.photoForm}>
-              <label className={styles.fieldLabel}>
-                <span>Upload field photo</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className={styles.fileInput}
-                />
-              </label>
+              <div className={styles.photoSourceRow}>
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(true)}
+                  className={styles.cameraButton}
+                >
+                  Take Photo (Camera)
+                </button>
+                <label className={styles.uploadButton}>
+                  <span>Upload photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className={styles.hiddenFileInput}
+                  />
+                </label>
+              </div>
+
+              {photoPreviewUrl && (
+                <div className={styles.photoPreviewStrip}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Selected field photo"
+                    className={styles.photoPreviewThumb}
+                  />
+                  <div className={styles.photoPreviewInfo}>
+                    <span className={styles.photoPreviewName}>
+                      {selectedFile?.name || 'Camera capture'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => selectPhotoFile(null)}
+                      className={styles.clearPhotoBtn}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <label className={styles.fieldLabel}>
                 <span>Date taken (within 30 days)</span>
@@ -741,6 +778,12 @@ export function EvidencePanel({
         )}
         {liveError && <p className={styles.errorText}>{liveError}</p>}
       </div>
+
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => selectPhotoFile(file)}
+      />
     </section>
   );
 }

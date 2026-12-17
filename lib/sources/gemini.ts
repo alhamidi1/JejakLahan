@@ -197,7 +197,7 @@ function isWithinCaptureWindow(capturedAt: string, uploadedAt: string): boolean 
   }
   const diffMs = uploadedMs - capturedMs;
   const maxAgeMs = PHOTO_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
-  const futureToleranceMs = 5 * 60 * 1000;
+  const futureToleranceMs = 24 * 60 * 60 * 1000;
   return diffMs >= -futureToleranceMs && diffMs <= maxAgeMs;
 }
 

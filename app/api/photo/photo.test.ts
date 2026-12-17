@@ -151,6 +151,48 @@ describe('POST /api/photo & handlePhotoCheck (T19)', () => {
     expect(parsed.message).toBe('photo check unavailable');
   });
 
+  it('accepts local YYYY-MM-DD dates up to 24h ahead of UTC (e.g. UTC+7 Indonesia) and rejects dates >1 day in the future', async () => {
+    const nextDayRes = await handlePhotoCheck(
+      {
+        plotId: 'P_DRAWN',
+        imageBase64: 'ZmFrZS1pbWFnZS1ieXRlcw==',
+        mimeType: 'image/jpeg',
+        capturedAt: '2026-12-18',
+        uploadedAt: '2026-12-17T20:40:00.000Z',
+      },
+      {
+        recordedModelOutput: {
+          class: 'cocoa under shade',
+          reason: 'Mature cocoa trees beneath shade canopy.',
+          visible_evidence: 'Cocoa pods and canopy.',
+        },
+      }
+    );
+    expect(nextDayRes.status).toBe(200);
+    expect(nextDayRes.body.ok).toBe(true);
+    expect(nextDayRes.body.attached).toBe(true);
+
+    const farFutureRes = await handlePhotoCheck(
+      {
+        plotId: 'P_DRAWN',
+        imageBase64: 'ZmFrZS1pbWFnZS1ieXRlcw==',
+        mimeType: 'image/jpeg',
+        capturedAt: '2026-12-25',
+        uploadedAt: '2026-12-17T20:40:00.000Z',
+      },
+      {
+        recordedModelOutput: {
+          class: 'cocoa under shade',
+          reason: 'Mature cocoa trees beneath shade canopy.',
+          visible_evidence: 'Cocoa pods and canopy.',
+        },
+      }
+    );
+    expect(farFutureRes.status).toBe(200);
+    expect(farFutureRes.body.ok).toBe(false);
+    expect(farFutureRes.body.message).toBe('photo check unavailable');
+  });
+
   it('returns photo check unavailable cleanly via POST when GEMINI_API_KEY is unset', async () => {
     const savedKey = process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_API_KEY;
