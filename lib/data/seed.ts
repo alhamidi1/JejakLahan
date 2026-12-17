@@ -325,18 +325,18 @@ export const SEED_REAL_PLOTS: RealPlot[] = [
   },
   {
     id: 'K-01',
-    name: 'K-01 · Luwu Utara Agroforestry Cocoa',
+    name: 'K-01 · Mangkutana Agroforestry Cocoa',
     farmId: 'FARM-LUWU',
     farmName: 'Example Cooperative',
     farmerId: 'F-0301',
     crop: 'cocoa',
-    region: 'Luwu Utara, South Sulawesi',
+    region: 'Luwu Timur, South Sulawesi',
     cooperativeName: 'Example Cooperative',
     areaHa: 3.1,
     plantingYear: 2014,
     hasFarmRecord: true,
     yieldCapKg: Math.round(3.1 * 900),
-    geometry: makeBoxPolygon(120.264, -2.478, 0.00079, 0.00079),
+    geometry: makeBoxPolygon(120.785, -2.537, 0.00079, 0.00079),
     isReal: false,
     isExample: true,
     mappedBy: 'Sample Plot (Luwu)',
@@ -372,7 +372,7 @@ export const SEED_REAL_PLOTS: RealPlot[] = [
     plantingYear: 2019,
     hasFarmRecord: false,
     yieldCapKg: Math.round(2.9 * 900),
-    geometry: makeBoxPolygon(120.312, -2.492, 0.00076, 0.00076),
+    geometry: makeBoxPolygon(120.264, -2.478, 0.00076, 0.00076),
     isReal: false,
     isExample: true,
     mappedBy: 'Sample Plot (Luwu)',
@@ -479,10 +479,10 @@ export const SEED_REAL_SCREENS: Record<string, ScreenResult & { headlineSentence
     status: 'yellow',
     checkedAt: '2026-12-15T06:00:00Z',
     headlineSentence:
-      'Review required (R4): recent GFW disturbance alert overlaps edge pixel and farm record is incomplete; requires reviewer confirmation or field photo.',
+      'Review required (R4): no post-2020 tree cover loss detected, but land use is not confirmed until cooperative farm record and consent are attached.',
     hits: makeHits('yellow', 'No tree cover loss recorded after 31 Dec 2020', {
       r4Status: 'yellow',
-      r4Reason: 'Unexplained recent disturbance alert and missing farm record',
+      r4Reason: 'Land use not confirmed (missing farm record)',
     }),
   },
   'K-01': {
@@ -490,7 +490,7 @@ export const SEED_REAL_SCREENS: Record<string, ScreenResult & { headlineSentence
     status: 'green',
     checkedAt: '2026-12-15T06:00:00Z',
     headlineSentence:
-      'Screened: no deforestation detected after 31 Dec 2020 in Hansen/UMD GLAD v1.13; heritage cocoa canopy established 2014.',
+      'Screened: no deforestation detected after 31 Dec 2020 in Hansen/UMD GLAD v1.13; no 2020 forest cover and zero state-forest overlap.',
     hits: makeHits('green', 'No tree cover loss recorded after 31 Dec 2020'),
   },
   'K-02': {
@@ -506,12 +506,12 @@ export const SEED_REAL_SCREENS: Record<string, ScreenResult & { headlineSentence
     status: 'yellow',
     checkedAt: '2026-12-15T06:00:00Z',
     headlineSentence:
-      'Review required (R3, R4): plot borders state forest buffer; upload land-use right (SKT / Social Forestry) and field photo.',
+      'Review required (R3, R4): overlaps Indonesia state forest buffer (Protected Forest) and has an unconfirmed disturbance alert; no post-2020 tree cover loss detected.',
     hits: makeHits('yellow', 'No tree cover loss recorded after 31 Dec 2020', {
       r3Status: 'yellow',
-      r3Reason: 'State forest margin overlap requires SKT or social forestry permit',
+      r3Reason: 'Inside state forest area (class Protected Forest); the right to farm must be documented',
       r4Status: 'yellow',
-      r4Reason: 'Recent boundary pruning alert requires field confirmation',
+      r4Reason: 'Recent disturbance alert, unconfirmed; land use not confirmed',
     }),
   },
 };

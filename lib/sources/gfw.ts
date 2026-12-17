@@ -25,9 +25,9 @@ import {
 } from './cache';
 
 export const GFW_BASE_URL = 'https://data-api.globalforestwatch.org';
-export const MAX_QUERIES_PER_SCREENING = 4;
+export const MAX_QUERIES_PER_SCREENING = 5;
 export const DEFAULT_TOTAL_TIMEOUT_MS = 25000;
-export const DEFAULT_MIN_SPACING_MS = 350;
+export const DEFAULT_MIN_SPACING_MS = 200;
 export const DEFAULT_MAX_RETRIES = 2;
 export const DEFAULT_RETRY_BASE_MS = 300;
 const MAX_REDIRECT_HOPS = 3;
@@ -44,9 +44,19 @@ export const GFW_DATASETS = {
     label: 'Global Nature Watch, tree cover density 2000 (Hansen/UMD GLAD)',
   },
   legal: {
-    dataset: 'umd_tree_cover_loss',
-    version: 'v1.13',
+    dataset: 'idn_forest_area',
+    version: 'latest',
     label: 'Global Nature Watch, protected areas & state forest (WDPA / IDN)',
+  },
+  idnForest: {
+    dataset: 'idn_forest_area',
+    version: 'latest',
+    label: 'Global Nature Watch, Indonesia forest area (KLHK / IDN)',
+  },
+  wdpa: {
+    dataset: 'wdpa_protected_areas',
+    version: 'latest',
+    label: 'Global Nature Watch, protected areas (WDPA)',
   },
   alerts: {
     dataset: 'gfw_integrated_alerts',
@@ -61,10 +71,22 @@ export const GFW_QUERIES = {
   q2Baseline2000:
     'SELECT SUM(area__ha) AS ha FROM data WHERE umd_tree_cover_density_2000__threshold >= 10',
   q3LegalOverlap:
-    'SELECT idn_forest_area__class AS state_forest, wdpa_protected_areas__iucn_cat AS iucn_cat, SUM(area__ha) AS ha FROM data GROUP BY idn_forest_area__class, wdpa_protected_areas__iucn_cat',
+    'SELECT class AS state_forest, SUM(gfw_area__ha) AS ha FROM data GROUP BY class',
+  q3IdnForestOverlap:
+    'SELECT class AS state_forest, SUM(gfw_area__ha) AS ha FROM data GROUP BY class',
+  q3WdpaOverlap:
+    'SELECT iucn_cat, SUM(gfw_area__ha) AS ha FROM data GROUP BY iucn_cat',
   q4AlertsAfterCutoff:
     "SELECT gfw_integrated_alerts__date AS d, gfw_integrated_alerts__confidence AS c, SUM(area__ha) AS ha FROM data WHERE gfw_integrated_alerts__date >= '2021-01-01' GROUP BY gfw_integrated_alerts__date, gfw_integrated_alerts__confidence",
 } as const;
+
+const NON_FOREST_IDN_CLASSES = new Set([
+  'other utilization area',
+  'apl',
+  'water body',
+  'non forest',
+  'other land',
+]);
 
 export interface GfwQueryOptions {
   apiKey?: string;
@@ -581,43 +603,60 @@ export async function fetchGfwSourceBundle(
       );
     }
 
-    // Q3: legal status overlap (state forest + WDPA)
+    // Q3: legal status overlap (IDN KLHK forest estate + WDPA protected areas)
     let legalResult: SourceResult<LegalData>;
     try {
-      const q3Rows = await executeBoundedQuery<Record<string, unknown>>(
-        GFW_DATASETS.legal.dataset,
-        GFW_DATASETS.legal.version,
-        GFW_QUERIES.q3LegalOverlap
+      const q3IdnRows = await executeBoundedQuery<Record<string, unknown>>(
+        GFW_DATASETS.idnForest.dataset,
+        GFW_DATASETS.idnForest.version,
+        GFW_QUERIES.q3IdnForestOverlap
+      );
+      const q3WdpaRows = await executeBoundedQuery<Record<string, unknown>>(
+        GFW_DATASETS.wdpa.dataset,
+        GFW_DATASETS.wdpa.version,
+        GFW_QUERIES.q3WdpaOverlap
       );
 
-      if (q3Rows.length === 0) {
-        legalResult = makeFailureResult(
-          GFW_DATASETS.legal.label,
-          GFW_DATASETS.legal.version,
-          new Date().toISOString(),
-          'empty',
-          'Legal overlap query returned no rows'
-        );
-      } else {
-        const legalRows: LegalRow[] = q3Rows.map((r) => {
-          const sfRaw = r.state_forest ?? r.idn_forest_area__class;
-          const iucnRaw = r.iucn_cat ?? r.wdpa_protected_areas__iucn_cat;
-          return {
-            state_forest:
-              typeof sfRaw === 'string' && sfRaw.trim().length > 0 ? sfRaw : null,
-            iucn_cat:
-              typeof iucnRaw === 'string' && iucnRaw.trim().length > 0 ? iucnRaw : null,
-            ha: Number(r.ha ?? r.area__ha ?? 0),
-          };
+      const legalRows: LegalRow[] = [];
+
+      for (const r of q3IdnRows) {
+        const sfRaw = r.state_forest ?? r.class;
+        const sfText = typeof sfRaw === 'string' ? sfRaw.trim() : '';
+        if (!sfText || NON_FOREST_IDN_CLASSES.has(sfText.toLowerCase())) {
+          continue;
+        }
+        legalRows.push({
+          state_forest: sfText,
+          iucn_cat: null,
+          ha: Number(r.ha ?? r.area__ha ?? r.gfw_area__ha ?? 0),
         });
-        legalResult = {
-          ok: true,
-          data: { rows: legalRows },
-          source: GFW_DATASETS.legal.label,
-          version: GFW_DATASETS.legal.version,
-          checkedAt: new Date().toISOString(),
-        };
       }
+
+      for (const r of q3WdpaRows) {
+        const iucnRaw = r.iucn_cat ?? r.wdpa_protected_areas__iucn_cat;
+        const iucnText = typeof iucnRaw === 'string' ? iucnRaw.trim() : '';
+        if (!iucnText) {
+          continue;
+        }
+        legalRows.push({
+          state_forest: null,
+          iucn_cat: iucnText,
+          ha: Number(r.ha ?? r.area__ha ?? r.gfw_area__ha ?? 0),
+        });
+      }
+
+      // Both upstream queries succeeded with zero overlapping state-forest or protected-area polygons
+      if (legalRows.length === 0) {
+        legalRows.push({ state_forest: null, iucn_cat: null, ha: 1 });
+      }
+
+      legalResult = {
+        ok: true,
+        data: { rows: legalRows },
+        source: GFW_DATASETS.legal.label,
+        version: GFW_DATASETS.legal.version,
+        checkedAt: new Date().toISOString(),
+      };
     } catch (err) {
       const { errorKind, message } = classifyError(err);
       console.error('[GFW]', plot.id, 'q3-legal', errorKind, message);

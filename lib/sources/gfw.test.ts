@@ -61,11 +61,17 @@ function makeSuccessFetch(
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (url.includes('/umd_tree_cover_loss/') && sql.includes('GROUP BY idn_forest_area__class')) {
+    if (url.includes('/idn_forest_area/')) {
       return new Response(
-        JSON.stringify({ data: [{ state_forest: null, iucn_cat: null, ha: 6.1 }] }),
+        JSON.stringify({ data: [{ state_forest: 'Other Utilization Area', ha: 6.1 }] }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
+    }
+    if (url.includes('/wdpa_protected_areas/')) {
+      return new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
     if (url.includes('/gfw_integrated_alerts/latest/query/json')) {
       return new Response(null, {
@@ -122,7 +128,7 @@ describe('lib/sources/gfw', () => {
     expect(res.bundle.alerts.errorKind).toBe('missing_key');
   });
 
-  it('runs 4 POST geometry SQL queries with x-api-key, rewrites 307 redirects onto GFW_BASE_URL, and caches 24h under jl:screen:<plotId>:<date>', async () => {
+  it('runs 5 POST geometry SQL queries with x-api-key, rewrites 307 redirects onto GFW_BASE_URL, and caches 24h under jl:screen:<plotId>:<date>', async () => {
     process.env.GFW_API_KEY = 'test-gfw-key';
     const capturedHeaders: Array<HeadersInit | undefined> = [];
     const capturedUrls: string[] = [];
@@ -145,22 +151,25 @@ describe('lib/sources/gfw', () => {
     expect(first.bundle.baseline.ok).toBe(true);
     expect(first.bundle.baseline.data?.treeCover2000Ha).toBe(5.8);
     expect(first.bundle.legal.ok).toBe(true);
+    expect(first.bundle.legal.data?.rows).toEqual([{ state_forest: null, iucn_cat: null, ha: 1 }]);
     expect(first.bundle.alerts.ok).toBe(true);
 
-    // 4 SQL queries + 1 rewritten 307 redirect hop = 5 fetch calls
-    expect(capturedUrls).toHaveLength(5);
+    // 5 SQL queries + 1 rewritten 307 redirect hop = 6 fetch calls
+    expect(capturedUrls).toHaveLength(6);
     expect(capturedUrls[0]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_loss/v1.13/query/json`);
     expect(capturedUrls[1]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_density_2000/v1.6/query/json`);
-    expect(capturedUrls[2]).toBe(`${GFW_BASE_URL}/dataset/umd_tree_cover_loss/v1.13/query/json`);
-    expect(capturedUrls[3]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/latest/query/json`);
-    expect(capturedUrls[4]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/v20261213/query/json`);
+    expect(capturedUrls[2]).toBe(`${GFW_BASE_URL}/dataset/idn_forest_area/latest/query/json`);
+    expect(capturedUrls[3]).toBe(`${GFW_BASE_URL}/dataset/wdpa_protected_areas/latest/query/json`);
+    expect(capturedUrls[4]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/latest/query/json`);
+    expect(capturedUrls[5]).toBe(`${GFW_BASE_URL}/dataset/gfw_integrated_alerts/v20261213/query/json`);
 
     expect(capturedBodies[0]?.sql).toBe(GFW_QUERIES.q1LossByYear);
     expect(capturedBodies[1]?.sql).toBe(GFW_QUERIES.q2Baseline2000);
-    expect(capturedBodies[2]?.sql).toBe(GFW_QUERIES.q3LegalOverlap);
-    expect(capturedBodies[3]?.sql).toBe(GFW_QUERIES.q4AlertsAfterCutoff);
+    expect(capturedBodies[2]?.sql).toBe(GFW_QUERIES.q3IdnForestOverlap);
+    expect(capturedBodies[3]?.sql).toBe(GFW_QUERIES.q3WdpaOverlap);
     expect(capturedBodies[4]?.sql).toBe(GFW_QUERIES.q4AlertsAfterCutoff);
-    expect(capturedBodies[4]?.geometry).toEqual(samplePlot.geometry);
+    expect(capturedBodies[5]?.sql).toBe(GFW_QUERIES.q4AlertsAfterCutoff);
+    expect(capturedBodies[5]?.geometry).toEqual(samplePlot.geometry);
 
     for (const h of capturedHeaders) {
       const record = h as Record<string, string>;
@@ -179,7 +188,7 @@ describe('lib/sources/gfw', () => {
 
     expect(second.cached).toBe(true);
     expect(second.cacheKey).toBe('jl:screen:P003:2026-12-13');
-    expect(capturedUrls).toHaveLength(5);
+    expect(capturedUrls).toHaveLength(6);
     expect(getUpstreamCalls()).toBe(1);
   });
 
@@ -200,7 +209,7 @@ describe('lib/sources/gfw', () => {
       date: '2026-12-13',
     });
 
-    // 4 queries * (1 initial attempt + 2 retries) = 12 calls
+    // 4 executed query blocks * (1 initial attempt + 2 retries) = 12 calls (Q3 short-circuits on IDN failure)
     expect(calls429).toBe(12);
     expect(res429.bundle.loss.ok).toBe(false);
     expect(res429.bundle.loss.errorKind).toBe('rate_limit');

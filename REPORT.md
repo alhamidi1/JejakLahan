@@ -227,3 +227,16 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 14. GFW Q3 Legal-Overlap API Fix, 24h Cache Restoration & Live Seed Sync
+
+- **Root Cause Fixed in `lib/sources/gfw.ts` (`lib/sources/gfw.test.ts`):**
+  - Live Q3 previously queried `idn_forest_area__class` and `wdpa_protected_areas__iucn_cat` on `umd_tree_cover_loss/v1.13`, which threw `HTTP 400` on every live screening request, forced every `green` plot to `yellow` ("R3 source unavailable"), and prevented the 24-hour Redis cache (`allSucceeded`) from ever populating.
+  - Updated Q3 to query `idn_forest_area/latest` (`SELECT class AS state_forest, SUM(gfw_area__ha) AS ha FROM data GROUP BY class`) and `wdpa_protected_areas/latest` (`SELECT iucn_cat, SUM(gfw_area__ha) AS ha FROM data GROUP BY iucn_cat`), treating non-forest agricultural land (`Other Utilization Area`, `APL`, etc.) cleanly as pass while surfacing real KLHK forest classes (`Protected Forest`, `Production Forest`) and IUCN protected areas (`ok: false` still fails safely to `yellow` on any real upstream error).
+  - Increased `MAX_QUERIES_PER_SCREENING` to `5` (`DEFAULT_MIN_SPACING_MS = 200`), restored 24h cache writes on success, and updated `lib/sources/gfw.test.ts` (`3/3` passing).
+- **Seed & Supabase Live Synchronization (`lib/data/seed.ts`, `node scripts/seed-supabase.mjs`):**
+  - Probed all 8 plots against live Global Nature Watch: verified `C-01`, `C-02`, and `K-02` screen `green` live, `C-03` screens `yellow` live, and `R01`/`R02` screen `red` live.
+  - Placed `K-01` (`-2.537, 120.785`, rural Mangkutana plantation in Luwu Timur — verified `green` live on GNW with zero post-2020 loss, zero state forest, and zero alerts) and `K-03` (`-2.478, 120.264`, Luwu Forest Margin — verified `yellow` live on GNW inside `Protected Forest` + R4 alert) so initial and live states match 1:1 across all 8 plots, and synced live Supabase.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
