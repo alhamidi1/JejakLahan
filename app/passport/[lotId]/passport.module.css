@@ -52,7 +52,9 @@
   color: var(--text-primary);
 }
 
-.switcherTabActive {
+.switcherTabActive,
+.switcherTabActive:hover,
+.switcherTabActive:focus-visible {
   background: var(--accent-forest);
   border-color: var(--accent-forest);
   color: #ffffff;
