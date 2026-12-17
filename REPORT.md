@@ -185,3 +185,16 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 11. Sample Plot Rural Relocation & `/explore` Evidence Panel Redesign
+
+- **Relocated Sample Plots to Rural Hillside Farmland (`lib/data/seed.ts` & Supabase sync):**
+  - Audited all 8 plots and confirmed `R01` (`-5.30192, 104.06734`) and `R02` (`-5.30737, 104.08200`) sit on verified Lampung Barat benchmark land, whereas the 6 earlier sample coordinates (`C-01`–`C-03`, `K-01`–`K-03`) previously overlapped towns/roads.
+  - Replaced `C-02` with the team's documented Sumberjaya shade-coffee benchmark `B01` (`-5.0210, 104.4185`, `1.2 ha`, `Benchmark_Plots_Guide.pdf`) and relocated `C-01` (`-8.2465, 115.2625`, `2.4 ha`), `C-03` (`-7.2565, 110.0540`, `2.1 ha`), `K-01` (`-2.4780, 120.2640`, `3.1 ha`), `K-02` (`-2.5420, 120.7850`, `2.6 ha`), and `K-03` (`-2.4920, 120.3120`, `2.9 ha`) onto rural hillside farm areas with area-matched boxes.
+  - Updated `LOT-KINTAMANI-01` lot name to `Kintamani & Sumberjaya Coffee Export Lot` and synced all updated rows to live Supabase (`node scripts/seed-supabase.mjs`).
+- **Redesigned Right-Hand Evidence Panel (`components/EvidencePanel.tsx`, `components/EvidencePanel.module.css`, `components/ExploreClient.tsx`):**
+  - Fixed mismatched CSS module class names so the header pills, 3-cell `factsStrip`, plain-English `summaryBox`, `exportImpact` callout, scannable `timelineList`, and collapsible technical `disclosure` render cleanly inside the light `#FFFFFF` + roasted-espresso `#48240E` / `#D6AE5D` theme.
+  - Paraphrased dense technical jargon across rules R1–R5 and the right-hand panel into plain, scannable language tailored for farmers, cooperatives, exporters, and EU buyers.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

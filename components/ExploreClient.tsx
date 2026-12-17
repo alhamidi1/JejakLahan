@@ -89,12 +89,17 @@ export default function ExploreClient({
     <div className={styles.page}>
       <div className={styles.topBar}>
         <div>
-          <p className={styles.eyebrow}>PUBLIC 3D PROOF EXPLORER · INDONESIA</p>
+          <p className={styles.eyebrow}>PUBLIC 3D SATELLITE EXPLORER · INDONESIA</p>
           <h1 className={styles.title}>
             {lang === 'id'
-              ? 'Peta Satelit 3D & Bukti Lahan Nyata'
+              ? 'Peta Satelit 3D & Bukti Lahan'
               : 'Public 3D Satellite Proof Explorer'}
           </h1>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+            {lang === 'id'
+              ? 'Pilih lahan di bawah untuk memeriksa status EUDR, riwayat tutupan hutan, dan bukti satelitnya.'
+              : 'Select any plot chip or polygon to inspect its EUDR screening status and satellite evidence.'}
+          </p>
         </div>
 
         <div className={styles.filtersRow}>
