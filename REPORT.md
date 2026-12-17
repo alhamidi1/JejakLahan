@@ -215,3 +215,15 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 13. Digital Product Passport Certificate Upgrade (`/passport/[lotId]`)
+
+- **Buyer Actions Component (`components/PassportActions.tsx`):**
+  - Added client action controls (`Download EU GeoJSON` enabled only on Ready lots and refused/disabled on Blocked lots, `Copy SHA-256`, and `Copy Passport Link`, hidden in print via `no-print`).
+- **Certificate Layout & Switcher (`app/passport/[lotId]/page.tsx`, `app/passport/[lotId]/passport.module.css`):**
+  - Added a 3-lot switcher bar above the certificate (`Coffee · Ready` `LOT-KINTAMANI-01`, `Cocoa · Ready` `LOT-LUWU-COCOA-01`, and `Lampung · Blocked` `LOT-LAMPUNG-BLOCKED`).
+  - Upgraded the header into a roasted-espresso-to-gold certificate masthead (reverting cleanly to monochrome print styles) paired with a 4-cell shipment KPI strip (`Traced Volume`, `Mapped Area`, `Plots Screened`, `Farmer Fee: Rp 0`), explicit `Blocked` reason banner when held, and honest `Evidence SHA-256` labeling alongside the QR verification box.
+  - Cleaned up per-plot cards to show Plot ID, Plot Name, pseudonymous `Farmer ID`, `Sample plot` / `Ground-truth plot` pill, area (`ha`), delivered volume (`kg`), a single plain-English screening verdict, collapsible `<details>` for technical datasets/audit notes, and `Buyer map inspection ->`.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `99` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
