@@ -165,17 +165,34 @@ export default function MapperClient({
       } | null;
 
       if (!res.ok) {
-        setPhotoMessage(`Photo check failed (HTTP ${res.status}).`);
+        setPhotoMessage(
+          lang === 'id'
+            ? `Cek foto gagal (HTTP ${res.status}).`
+            : `Photo check failed (HTTP ${res.status}).`
+        );
         return;
       }
       if (json?.ok && json.data) {
         setPhotoResult(json.data);
-        setPhotoMessage('Gemini field-photo check attached (note: a current photo never clears R1/R2).');
+        setPhotoMessage(
+          lang === 'id'
+            ? 'Hasil cek foto Gemini terlampir (catatan: foto saat ini tidak pernah menghapus R1/R2).'
+            : 'Gemini field-photo check attached (note: a current photo never clears R1/R2).'
+        );
       } else {
-        setPhotoMessage(json?.message ?? 'Photo check unavailable right now.');
+        setPhotoMessage(
+          json?.message ??
+            (lang === 'id'
+              ? 'Cek foto sedang tidak tersedia.'
+              : 'Photo check unavailable right now.')
+        );
       }
     } catch {
-      setPhotoMessage('Could not process or upload photo. Try retaking a smaller photo.');
+      setPhotoMessage(
+        lang === 'id'
+          ? 'Gagal memproses foto. Coba ambil ulang foto yang lebih kecil.'
+          : 'Could not process or upload photo. Try retaking a smaller photo.'
+      );
     } finally {
       setPhotoChecking(false);
     }
@@ -272,7 +289,9 @@ export default function MapperClient({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>MOBILE FIELD APP · VILLAGE MAPPER</p>
+          <p className={styles.eyebrow}>
+            {lang === 'id' ? 'APLIKASI LAPANGAN · PEMETA DESA' : 'MOBILE FIELD APP · VILLAGE MAPPER'}
+          </p>
           <h1 className={styles.title}>
             {lang === 'id'
               ? 'Petakan Lahan & Daftarkan Petani (UU PDP)'
@@ -280,7 +299,7 @@ export default function MapperClient({
           </h1>
           <p className={styles.sub}>
             {lang === 'id'
-              ? 'Tap sudut pada peta atau tempel koordinat 6-desimal. Tersimpan langsung ke Supabase dan tampil di dasbor eksportir dalam detik.'
+              ? 'Ketuk sudut poligon di peta atau tempel koordinat GPS 6-desimal. Tersimpan ke Supabase, membuat QR ID Petani, dan langsung memindai riwayat satelit.'
               : 'Tap corners on the map or paste 6-decimal GPS coordinates. Saves to Supabase, generates a Farmer QR ID, and screens satellite history live.'}
           </p>
         </div>
@@ -291,14 +310,14 @@ export default function MapperClient({
             onClick={() => setCaptureMode('coords')}
             className={`${styles.modeBtn} ${captureMode === 'coords' ? styles.modeBtnActive : ''}`}
           >
-            Paste GPS (6 Decimals)
+            {lang === 'id' ? 'Tempel GPS (6 Desimal)' : 'Paste GPS (6 Decimals)'}
           </button>
           <button
             type="button"
             onClick={() => setCaptureMode('draw')}
             className={`${styles.modeBtn} ${captureMode === 'draw' ? styles.modeBtnActive : ''}`}
           >
-            Tap Corners on Map
+            {lang === 'id' ? 'Ketuk Sudut di Peta' : 'Tap Corners on Map'}
           </button>
         </div>
       </header>
@@ -324,10 +343,10 @@ export default function MapperClient({
 
           <div className={styles.captureToolbar}>
             <button type="button" onClick={handleUseMyGps} className={styles.toolBtn}>
-              Use My Phone GPS
+              {lang === 'id' ? 'Gunakan GPS Ponsel Saya' : 'Use My Phone GPS'}
             </button>
             <button type="button" onClick={handleLoadBlockedTestPreset} className={styles.toolBtn}>
-              Test R01 Clearing Coordinates
+              {lang === 'id' ? 'Uji Koordinat Bukaan R01' : 'Test R01 Clearing Coordinates'}
             </button>
             {captureMode === 'draw' && draftCorners.length > 0 && (
               <button
@@ -335,7 +354,7 @@ export default function MapperClient({
                 onClick={() => setDraftCorners([])}
                 className={styles.clearBtn}
               >
-                Clear ({draftCorners.length})
+                {lang === 'id' ? `Hapus (${draftCorners.length})` : `Clear (${draftCorners.length})`}
               </button>
             )}
           </div>
@@ -343,8 +362,17 @@ export default function MapperClient({
           {captureMode === 'coords' && (
             <label className={styles.coordsBox}>
               <span>
-                Coordinates (one <code>lat, lon</code> per line; 1 point allowed for &le; 4 ha, or
-                3+ polygon corners)
+                {lang === 'id' ? (
+                  <>
+                    Koordinat (satu <code>lat, lon</code> per baris; 1 titik diizinkan untuk &le; 4 ha,
+                    atau 3+ sudut poligon)
+                  </>
+                ) : (
+                  <>
+                    Coordinates (one <code>lat, lon</code> per line; 1 point allowed for &le; 4 ha, or
+                    3+ polygon corners)
+                  </>
+                )}
               </span>
               <textarea
                 rows={4}
@@ -357,7 +385,11 @@ export default function MapperClient({
 
           {activePoints.length === 1 && (
             <label className={styles.field}>
-              <span>Estimated plot hectares (single point allowed up to 4 ha)</span>
+              <span>
+                {lang === 'id'
+                  ? 'Perkiraan luas lahan (ha — 1 titik maksimal 4 ha)'
+                  : 'Estimated plot hectares (single point allowed up to 4 ha)'}
+              </span>
               <input
                 type="number"
                 step="0.1"
@@ -371,11 +403,13 @@ export default function MapperClient({
           )}
 
           <div className={styles.areaReadout}>
-            <span>Equal-area projection:</span>
+            <span>{lang === 'id' ? 'Proyeksi luas setara:' : 'Equal-area projection:'}</span>
             <strong>
               {computedAreaHa > 0
-                ? `${computedAreaHa.toFixed(2)} ha · Cap ${Math.round(computedAreaHa * 900)} kg/yr`
-                : 'Add 1 point or 3+ corners'}
+                ? `${computedAreaHa.toFixed(2)} ha · ${lang === 'id' ? 'Batas' : 'Cap'} ${Math.round(computedAreaHa * 900)} kg/${lang === 'id' ? 'thn' : 'yr'}`
+                : lang === 'id'
+                  ? 'Tambah 1 titik atau 3+ sudut'
+                  : 'Add 1 point or 3+ corners'}
             </strong>
           </div>
         </section>
@@ -384,7 +418,7 @@ export default function MapperClient({
         <section className={styles.formCard}>
           <form onSubmit={handleSubmit} className={styles.form}>
             <label className={styles.field}>
-              <span>Plot Name</span>
+              <span>{lang === 'id' ? 'Nama Lahan' : 'Plot Name'}</span>
               <input
                 type="text"
                 required
@@ -396,11 +430,11 @@ export default function MapperClient({
 
             <div className={styles.twoCol}>
               <label className={styles.field}>
-                <span>Farmer Full Name (Private UU PDP)</span>
+                <span>{lang === 'id' ? 'Nama Lengkap Petani (Privat UU PDP)' : 'Farmer Full Name (Private UU PDP)'}</span>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Pak Ahmad Fauzi"
+                  placeholder={lang === 'id' ? 'mis. Pak Ahmad Fauzi' : 'e.g. Pak Ahmad Fauzi'}
                   value={farmerName}
                   onChange={(e) => setFarmerName(e.target.value)}
                   className={styles.input}
@@ -408,7 +442,7 @@ export default function MapperClient({
               </label>
 
               <label className={styles.field}>
-                <span>Farmer Phone (Optional)</span>
+                <span>{lang === 'id' ? 'Telepon Petani (Opsional)' : 'Farmer Phone (Optional)'}</span>
                 <input
                   type="tel"
                   placeholder="+62-812-..."
@@ -421,19 +455,19 @@ export default function MapperClient({
 
             <div className={styles.threeCol}>
               <label className={styles.field}>
-                <span>Commodity</span>
+                <span>{lang === 'id' ? 'Komoditas' : 'Commodity'}</span>
                 <select
                   value={crop}
                   onChange={(e) => setCrop(e.target.value as CropType)}
                   className={styles.input}
                 >
-                  <option value="coffee">Coffee (HS 0901)</option>
-                  <option value="cocoa">Cocoa (HS 1801)</option>
+                  <option value="coffee">{lang === 'id' ? 'Kopi (HS 0901)' : 'Coffee (HS 0901)'}</option>
+                  <option value="cocoa">{lang === 'id' ? 'Kakao (HS 1801)' : 'Cocoa (HS 1801)'}</option>
                 </select>
               </label>
 
               <label className={styles.field}>
-                <span>Cooperative / BUMDes</span>
+                <span>{lang === 'id' ? 'Koperasi / BUMDes' : 'Cooperative / BUMDes'}</span>
                 <select
                   value={farmId}
                   onChange={(e) => setFarmId(e.target.value)}
@@ -441,14 +475,14 @@ export default function MapperClient({
                 >
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.cooperativeName}
+                      {f.cooperativeName} &mdash; {f.region}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className={styles.field}>
-                <span>Planting Year</span>
+                <span>{lang === 'id' ? 'Tahun Tanam' : 'Planting Year'}</span>
                 <input
                   type="number"
                   min={1960}
@@ -463,7 +497,9 @@ export default function MapperClient({
             <div className={styles.photoBox}>
               <div className={styles.photoBoxHeader}>
                 <span className={styles.photoLabel}>
-                  Field Photo + Gemini Vision Check (Optional, R5)
+                  {lang === 'id'
+                    ? 'Foto Lapangan + Cek Gemini Vision (Opsional, R5)'
+                    : 'Field Photo + Gemini Vision Check (Optional, R5)'}
                 </span>
                 {photoPreviewUrl && (
                   <button
@@ -476,7 +512,7 @@ export default function MapperClient({
                     }}
                     className={styles.clearPhotoBtn}
                   >
-                    Remove photo
+                    {lang === 'id' ? 'Hapus foto' : 'Remove photo'}
                   </button>
                 )}
               </div>
@@ -488,10 +524,10 @@ export default function MapperClient({
                   onClick={() => setCameraOpen(true)}
                   className={styles.cameraBtn}
                 >
-                  Take Photo (Camera)
+                  {lang === 'id' ? 'Ambil Foto (Kamera)' : 'Take Photo (Camera)'}
                 </button>
                 <label className={styles.uploadLabel}>
-                  <span>Upload Image</span>
+                  <span>{lang === 'id' ? 'Unggah Gambar' : 'Upload Image'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -507,19 +543,24 @@ export default function MapperClient({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photoPreviewUrl}
-                    alt="Captured field preview"
+                    alt={lang === 'id' ? 'Pratinjau foto lapangan' : 'Captured field preview'}
                     className={styles.photoPreviewThumb}
                   />
                   <div className={styles.photoPreviewMeta}>
                     <span className={styles.photoMetaLine}>
-                      Compressed JPEG ({photoSizeKb ?? '?'} KB)
+                      {lang === 'id' ? 'JPEG Terkompresi' : 'Compressed JPEG'} ({photoSizeKb ?? '?'} KB)
                     </span>
                     {photoChecking && (
-                      <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>
+                      <p className={styles.photoNote}>
+                        {lang === 'id'
+                          ? 'Menganalisis tutupan lahan dengan Gemini...'
+                          : 'Analyzing land cover with Gemini...'}
+                      </p>
                     )}
                     {photoResult && (
                       <p className={styles.photoResult}>
-                        Class: <strong>{photoResult.class}</strong> &mdash; {photoResult.reason}
+                        {lang === 'id' ? 'Kelas:' : 'Class:'}{' '}
+                        <strong>{photoResult.class}</strong> &mdash; {photoResult.reason}
                       </p>
                     )}
                     {photoMessage && <p className={styles.photoNote}>{photoMessage}</p>}
@@ -528,7 +569,11 @@ export default function MapperClient({
               )}
 
               {!photoPreviewUrl && photoChecking && (
-                <p className={styles.photoNote}>Analyzing land cover with Gemini...</p>
+                <p className={styles.photoNote}>
+                  {lang === 'id'
+                    ? 'Menganalisis tutupan lahan dengan Gemini...'
+                    : 'Analyzing land cover with Gemini...'}
+                </p>
               )}
               {!photoPreviewUrl && photoMessage && (
                 <p className={styles.photoNote}>{photoMessage}</p>
@@ -543,9 +588,19 @@ export default function MapperClient({
                 className={styles.checkbox}
               />
               <span>
-                <strong>UU PDP Farmer Consent:</strong> I explained to the farmer that GPS boundary
-                coordinates and a pseudonymous Farmer ID are shared for EUDR checks, while their
-                personal name and phone stay private inside the cooperative, at Rp 0 cost to them.
+                {lang === 'id' ? (
+                  <>
+                    <strong>Persetujuan Petani UU PDP:</strong> Saya telah menjelaskan kepada petani
+                    bahwa koordinat GPS dan ID Petani anonim digunakan untuk cek EUDR, sementara nama
+                    dan telepon tetap privat di koperasi dengan biaya Rp 0.
+                  </>
+                ) : (
+                  <>
+                    <strong>UU PDP Farmer Consent:</strong> I explained to the farmer that GPS boundary
+                    coordinates and a pseudonymous Farmer ID are shared for EUDR checks, while their
+                    personal name and phone stay private inside the cooperative, at Rp 0 cost to them.
+                  </>
+                )}
               </span>
             </label>
 
@@ -561,8 +616,12 @@ export default function MapperClient({
               className={styles.submitBtn}
             >
               {submitting
-                ? 'Screening Live via Satellite (<15s)...'
-                : 'Save Plot, Generate Farmer QR & Screen Live'}
+                ? lang === 'id'
+                  ? 'Memindai Satelit Langsung (<15 dtk)...'
+                  : 'Screening Live via Satellite (<15s)...'
+                : lang === 'id'
+                  ? 'Simpan Lahan, Buat QR Petani & Pindai Langsung'
+                  : 'Save Plot, Generate Farmer QR & Screen Live'}
             </button>
           </form>
 
@@ -580,10 +639,12 @@ export default function MapperClient({
                     {savedStyle.symbol} {getStatusLabelByLang(savedResult.status, lang)}
                   </span>
                   <h3>
-                    Plot {savedResult.plotId} &middot; Farmer {savedResult.farmerId}
+                    {lang === 'id' ? 'Lahan' : 'Plot'} {savedResult.plotId} &middot;{' '}
+                    {lang === 'id' ? 'Petani' : 'Farmer'} {savedResult.farmerId}
                   </h3>
                   <p>
-                    {savedResult.areaHa.toFixed(2)} ha &middot; Yield cap {savedResult.yieldCapKg} kg
+                    {savedResult.areaHa.toFixed(2)} ha &middot;{' '}
+                    {lang === 'id' ? 'Batas panen' : 'Yield cap'} {savedResult.yieldCapKg} kg
                   </p>
                 </div>
                 {savedResult.qrSvg && (
@@ -611,7 +672,7 @@ export default function MapperClient({
                   }}
                   className={styles.resultLink}
                 >
-                  + Map another plot
+                  {lang === 'id' ? '+ Petakan lahan lain' : '+ Map another plot'}
                 </button>
               </div>
             </div>

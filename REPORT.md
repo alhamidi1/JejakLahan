@@ -253,3 +253,17 @@ JejakLahan has been built from the frozen v2 specification (`jejaklahan-build-sp
 - **Verification Gate (`npm run verify` & `npm run build`):**
   - `npm run verify`: **exit 0** (`18` test files / `100` tests passed, all 7 checks ok).
   - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).
+
+## 16. 100% EN / ID Bilingual Coverage Across Public Pages, Shared Components & Role Workspaces
+
+- **Server/Client Language Sync (`lib/i18n/server.ts`, `components/LanguageProvider.tsx`):**
+  - Added `getServerLang()` in `lib/i18n/server.ts` reading the `jl_lang` cookie so Next.js Server Components render in the user's selected language on SSR and hydration.
+  - Updated `LanguageProvider` to synchronize the `jl_lang` cookie alongside `localStorage` and trigger `router.refresh()` when toggling between **EN** and **ID**.
+- **Public Server Pages & Shared Map/Passport Components (`app/passport/[lotId]/page.tsx`, `app/how/page.tsx`, `components/EvidencePanel.tsx`, `components/CameraCaptureModal.tsx`, `components/PassportActions.tsx`, `components/PrintCertificateButton.tsx`):**
+  - Translated the EUDR Digital Product Passport (`/passport/[lotId]` — 3-lot switcher tabs, masthead, blocked banner, 4-cell KPI strip, buyer/exporter metadata, per-plot cards, and UU PDP footer) and the Methodology & Datasets page (`/how` — Rules R1–R5 and dataset table including `idn_forest_area & wdpa_protected_areas (latest)`).
+  - Translated `EvidencePanel` (empty state, badges, metrics, summary box, export impact, R1–R5 breakdown, imagery comparison, R5 photo/camera form, live satellite screening footer), `CameraCaptureModal`, `PassportActions`, and `PrintCertificateButton`.
+- **Role Workspaces (`components/DashboardClient.tsx`, `components/CooperativeClient.tsx`, `components/MapperClient.tsx`, `components/CollectionClient.tsx`, `components/LotsClient.tsx`, `components/ReviewClient.tsx`, `app/dashboard/cards/page.tsx`):**
+  - Translated all Exporter (`/dashboard`, `/dashboard/cards`, `/lots`, `/review`), Cooperative (`/cooperative`, `/collection`), and Mapper (`/mapper`) UI copy into EN/ID, removed duplicate dashboard toolbar actions, separated cooperative region labels on `/mapper`, shortened farmer chip labels on `/collection`, and fixed duplicate `R01 · R01` code prefixes on `/review`.
+- **Verification Gate (`npm run verify` & `npm run build`):**
+  - `npm run verify`: **exit 0** (`18` test files / `100` tests passed, all 7 checks ok).
+  - `npm run build`: **exit 0** (Next.js 16.5.1 Turbopack).

@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent } from 'react';
+import { useLanguage } from '@/components/LanguageProvider';
 import type { RealDelivery, RealLot, RealPlot } from '@/lib/data/seed';
-import { getStatusStyle, isStatusBlocked } from '@/lib/format/status';
+import { getStatusLabelByLang, getStatusStyle, isStatusBlocked } from '@/lib/format/status';
 import { getPlotDeliverySummary } from '@/lib/lots';
 import type { ScreenResult } from '@/lib/rules/types';
 import type { FarmerDirectoryItem } from '@/lib/supabase/store';
@@ -26,6 +27,8 @@ export default function CollectionClient({
   initialFarmerId?: string;
 }) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isId = lang === 'id';
   const [farmerQuery, setFarmerQuery] = useState(initialFarmerId ?? 'F-0201');
   const [lotId, setLotId] = useState(lots[0]?.id ?? 'LOT-KINTAMANI-01');
   const [kgInput, setKgInput] = useState('200');
@@ -81,12 +84,16 @@ export default function CollectionClient({
   async function handleQrScanCheck() {
     if (typeof window === 'undefined' || !('BarcodeDetector' in window)) {
       setQrScanNotice(
-        'Camera QR scan runs natively in Android Chrome; select or type Farmer ID below on desktop/iOS.'
+        isId
+          ? 'Pemindai QR kamera berjalan native di Chrome Android; pilih atau ketik ID Petani di bawah ini.'
+          : 'Camera QR scan runs natively in Android Chrome; select or type Farmer ID below on desktop/iOS.'
       );
       return;
     }
     setQrScanNotice(
-      'Select a registered Farmer ID chip below or scan a printed Farmer QR card with Android Chrome.'
+      isId
+        ? 'Pilih chip ID Petani di bawah atau pindai kartu QR Petani dengan Chrome Android.'
+        : 'Select a registered Farmer ID chip below or scan a printed Farmer QR card with Android Chrome.'
     );
   }
 
@@ -115,17 +122,24 @@ export default function CollectionClient({
       if (!res.ok || !json.ok) {
         setFeedback({
           kind: 'err',
-          text: json.error ?? 'Delivery rejected by yield-cap validation.',
+          text:
+            json.error ??
+            (isId ? 'Pengiriman ditolak oleh batas panen.' : 'Delivery rejected by yield-cap validation.'),
         });
         return;
       }
       setFeedback({
         kind: 'ok',
-        text: `Recorded ${kgNum} kg into ${lotId} (${json.remainingKg} kg remaining under cap). Synced live to Exporter Desk.`,
+        text: isId
+          ? `Tercatat ${kgNum} kg ke ${lotId} (sisa batas ${json.remainingKg} kg). Tersinkronisasi langsung.`
+          : `Recorded ${kgNum} kg into ${lotId} (${json.remainingKg} kg remaining under cap). Synced live.`,
       });
       router.refresh();
     } catch {
-      setFeedback({ kind: 'err', text: 'Network error recording delivery.' });
+      setFeedback({
+        kind: 'err',
+        text: isId ? 'Gagal terhubung ke server saat mencatat panen.' : 'Network error recording delivery.',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -135,31 +149,36 @@ export default function CollectionClient({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>MOBILE BUYING STATION · COLLECTION POINT</p>
-          <h1 className={styles.title}>Scan Farmer QR Card &amp; Record Harvest</h1>
+          <p className={styles.eyebrow}>
+            {isId ? 'TITIK KUMPUL · PENCATATAN PANEN' : 'MOBILE BUYING STATION · COLLECTION POINT'}
+          </p>
+          <h1 className={styles.title}>
+            {isId ? 'Pindai Kartu QR Petani & Catat Panen' : 'Scan Farmer QR Card & Record Harvest'}
+          </h1>
           <p className={styles.sub}>
-            Prevent bean mixing and yield-laundering: check remaining 900 kg/ha capacity before
-            accepting green beans into an EU-bound export lot.
+            {isId
+              ? 'Cegah pencampuran biji dan pelampauan batas: cek sisa kapasitas 900 kg/ha sebelum menerima biji ke lot ekspor UE.'
+              : 'Prevent bean mixing and yield-laundering: check remaining 900 kg/ha capacity before accepting green beans into an EU-bound export lot.'}
           </p>
         </div>
         <Link href="/cooperative" className={styles.lotsLink}>
-          &larr; Back to Cooperative Hub
+          {isId ? '← Kembali ke Pusat Koperasi' : '← Back to Cooperative Hub'}
         </Link>
       </header>
 
       <div className={styles.grid}>
         <section className={styles.card}>
-          <h2>1. Find Registered Farmer</h2>
+          <h2>{isId ? '1. Cari Petani Terdaftar' : '1. Find Registered Farmer'}</h2>
           <div className={styles.lookupRow}>
             <input
               type="text"
               value={farmerQuery}
               onChange={(e) => setFarmerQuery(e.target.value)}
-              placeholder="Enter Farmer ID (e.g. F-0201)"
+              placeholder={isId ? 'Masukkan ID Petani (mis. F-0201)' : 'Enter Farmer ID (e.g. F-0201)'}
               className={styles.input}
             />
             <button type="button" onClick={handleQrScanCheck} className={styles.scanBtn}>
-              QR Scan
+              {isId ? 'Pindai QR' : 'QR Scan'}
             </button>
           </div>
           {qrScanNotice && <p className={styles.hint}>{qrScanNotice}</p>}
@@ -175,7 +194,7 @@ export default function CollectionClient({
                 }`}
               >
                 <span>{f.id}</span>
-                <span>{f.fullName.split(' ')[0]}</span>
+                <span>{f.fullName.split(' ').slice(0, 2).join(' ')}</span>
               </button>
             ))}
           </div>
@@ -192,7 +211,8 @@ export default function CollectionClient({
                     borderColor: plotStyle.borderHex,
                   }}
                 >
-                  {plotStyle.symbol} Plot {linkedPlot.id}
+                  {plotStyle.symbol} {linkedPlot.id} &middot;{' '}
+                  {plotScreen ? getStatusLabelByLang(plotScreen.status, lang) : ''}
                 </span>
               </div>
               <p className={styles.summaryMeta}>
@@ -202,7 +222,9 @@ export default function CollectionClient({
 
               <div className={styles.meterBlock}>
                 <div className={styles.meterHead}>
-                  <span>Annual 900 kg/ha Yield Cap Usage</span>
+                  <span>
+                    {isId ? 'Pemakaian Batas Panen 900 kg/ha/Tahun' : 'Annual 900 kg/ha Yield Cap Usage'}
+                  </span>
                   <strong>
                     {summary.deliveredKg + kgNum} / {summary.capKg} kg ({projectedPct}%)
                   </strong>
@@ -215,22 +237,27 @@ export default function CollectionClient({
                 </div>
                 {exceedsCap && (
                   <p className={styles.overWarn}>
-                    Over-cap warning: adding {kgNum} kg exceeds remaining {summary.remainingKg} kg
-                    allowance and will be flagged/refused.
+                    {isId
+                      ? `Peringatan batas panen: menambah ${kgNum} kg melampaui sisa kuota ${summary.remainingKg} kg dan akan ditolak.`
+                      : `Over-cap warning: adding ${kgNum} kg exceeds remaining ${summary.remainingKg} kg allowance and will be flagged/refused.`}
                   </p>
                 )}
               </div>
             </div>
           ) : (
-            <p className={styles.notFound}>No farmer/plot matches &ldquo;{farmerQuery}&rdquo;.</p>
+            <p className={styles.notFound}>
+              {isId
+                ? `Tidak ada petani atau lahan yang cocok dengan “${farmerQuery}”.`
+                : `No farmer/plot matches “${farmerQuery}”.`}
+            </p>
           )}
         </section>
 
         <section className={styles.card}>
-          <h2>2. Log Delivery to Export Lot</h2>
+          <h2>{isId ? '2. Catat Panen ke Lot Ekspor' : '2. Log Delivery to Export Lot'}</h2>
           <form onSubmit={handleSubmit} className={styles.form}>
             <label className={styles.field}>
-              <span>Destination Export Lot</span>
+              <span>{isId ? 'Lot Ekspor Tujuan' : 'Destination Export Lot'}</span>
               <select
                 value={lotId}
                 onChange={(e) => setLotId(e.target.value)}
@@ -246,7 +273,7 @@ export default function CollectionClient({
 
             <div className={styles.twoCol}>
               <label className={styles.field}>
-                <span>Weight Delivered (kg)</span>
+                <span>{isId ? 'Berat Panen (kg)' : 'Weight Delivered (kg)'}</span>
                 <input
                   type="number"
                   min={1}
@@ -259,7 +286,7 @@ export default function CollectionClient({
               </label>
 
               <label className={styles.field}>
-                <span>Bean Form</span>
+                <span>{isId ? 'Bentuk Biji' : 'Bean Form'}</span>
                 <select
                   value={beanForm}
                   onChange={(e) =>
@@ -267,17 +294,18 @@ export default function CollectionClient({
                   }
                   className={styles.input}
                 >
-                  <option value="green_bean">Green Coffee Bean</option>
-                  <option value="parchment">Coffee Parchment</option>
-                  <option value="dry_cocoa">Dry Fermented Cocoa</option>
+                  <option value="green_bean">{isId ? 'Biji Kopi Hijau (Green Bean)' : 'Green Coffee Bean'}</option>
+                  <option value="parchment">{isId ? 'Gabah Kopi (Parchment)' : 'Coffee Parchment'}</option>
+                  <option value="dry_cocoa">{isId ? 'Kakao Fermentasi Kering' : 'Dry Fermented Cocoa'}</option>
                 </select>
               </label>
             </div>
 
             {plotIsBlocked && (
               <div role="note" className={styles.blockAlert}>
-                Warning: Plot {linkedPlot?.id} is Blocked (R1). Linking beans from this plot will
-                automatically block the destination lot from EU export.
+                {isId
+                  ? `Peringatan: Lahan ${linkedPlot?.id} berstatus Diblokir (R1). Memasukkan panen dari lahan ini akan otomatis memblokir seluruh lot tujuan.`
+                  : `Warning: Plot ${linkedPlot?.id} is Blocked (R1). Linking beans from this plot will automatically block the destination lot from EU export.`}
               </div>
             )}
 
@@ -296,10 +324,16 @@ export default function CollectionClient({
               className={styles.submitBtn}
             >
               {submitting
-                ? 'Saving & Checking Yield Cap...'
+                ? isId
+                  ? 'Menyimpan & Memeriksa Batas Panen...'
+                  : 'Saving & Checking Yield Cap...'
                 : exceedsCap
-                ? 'Attempt Save (Will Flag Over-Cap)'
-                : 'Record Delivery to Supabase'}
+                  ? isId
+                    ? 'Coba Simpan (Akan Ditolak Melebihi Batas)'
+                    : 'Attempt Save (Will Flag Over-Cap)'
+                  : isId
+                    ? 'Simpan Pengiriman ke Supabase'
+                    : 'Record Delivery to Supabase'}
             </button>
           </form>
         </section>

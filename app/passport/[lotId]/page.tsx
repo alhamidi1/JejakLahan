@@ -7,7 +7,14 @@ import {
   computeLotFingerprint,
   resolvePassportNotFound,
 } from '@/lib/fingerprint';
-import { formatCheckDate, getStatusPresentation } from '@/lib/format/status';
+import {
+  formatCheckDate,
+  getStatusLabelByLang,
+  getStatusPresentation,
+  isStatusReady,
+  isStatusReview,
+} from '@/lib/format/status';
+import { getServerLang } from '@/lib/i18n/server';
 import { evaluateLot } from '@/lib/lots';
 import { generateQrSvg } from '@/lib/qr';
 import { loadAnyLotAndDataForExportOrPassport } from '@/lib/supabase/store';
@@ -16,9 +23,9 @@ import styles from './passport.module.css';
 export const dynamic = 'force-dynamic';
 
 const DEMO_LOT_TABS = [
-  { id: 'LOT-KINTAMANI-01', label: 'Coffee · Ready', sub: 'LOT-KINTAMANI-01' },
-  { id: 'LOT-LUWU-COCOA-01', label: 'Cocoa · Ready', sub: 'LOT-LUWU-COCOA-01' },
-  { id: 'LOT-LAMPUNG-BLOCKED', label: 'Lampung · Blocked', sub: 'LOT-LAMPUNG-BLOCKED' },
+  { id: 'LOT-KINTAMANI-01', labelEn: 'Coffee · Ready', labelId: 'Kopi · Siap', sub: 'LOT-KINTAMANI-01' },
+  { id: 'LOT-LUWU-COCOA-01', labelEn: 'Cocoa · Ready', labelId: 'Kakao · Siap', sub: 'LOT-LUWU-COCOA-01' },
+  { id: 'LOT-LAMPUNG-BLOCKED', labelEn: 'Lampung · Blocked', labelId: 'Lampung · Diblokir', sub: 'LOT-LAMPUNG-BLOCKED' },
 ] as const;
 
 interface PassportPageProps {
@@ -26,26 +33,33 @@ interface PassportPageProps {
 }
 
 export default async function PassportPage({ params }: PassportPageProps) {
-  const { lotId } = await params;
-  const { lot, plots, screens, deliveries, farmerIdByPlotId } =
-    await loadAnyLotAndDataForExportOrPassport(lotId);
+  const [{ lotId }, lang, loaded] = await Promise.all([
+    params,
+    getServerLang(),
+    params.then(({ lotId: id }) => loadAnyLotAndDataForExportOrPassport(id)),
+  ]);
+  const isId = lang === 'id';
+  const { lot, plots, screens, deliveries, farmerIdByPlotId } = loaded;
 
   if (!lot) {
     const notFound = resolvePassportNotFound();
     return (
       <div className={styles.page}>
         <section className={styles.notFoundCard}>
-          <h1 className={styles.notFoundTitle}>{notFound.message}</h1>
+          <h1 className={styles.notFoundTitle}>
+            {isId ? 'Paspor lot tidak ditemukan' : notFound.message}
+          </h1>
           <p className={styles.notFoundText}>
-            No lot passport exists for &ldquo;{lotId}&rdquo;. Check the lot ID on the QR label or
-            switch to a sample passport below.
+            {isId
+              ? `Tidak ada paspor lot untuk “${lotId}”. Periksa ID lot pada label QR atau buka contoh paspor di bawah.`
+              : `No lot passport exists for “${lotId}”. Check the lot ID on the QR label or switch to a sample passport below.`}
           </p>
           <div className={styles.notFoundLinks}>
             <Link href="/passport/LOT-KINTAMANI-01" className={styles.notFoundLink}>
-              Open Sample Coffee Passport &rarr;
+              {isId ? 'Buka Contoh Paspor Kopi →' : 'Open Sample Coffee Passport →'}
             </Link>
             <Link href="/" className={styles.notFoundLink}>
-              Return to overview
+              {isId ? 'Kembali ke beranda' : 'Return to overview'}
             </Link>
           </div>
         </section>
@@ -88,8 +102,13 @@ export default async function PassportPage({ params }: PassportPageProps) {
 
   return (
     <div className={styles.page}>
-      <nav className={`${styles.lotSwitcher} no-print`} aria-label="Switch sample export lot">
-        <span className={styles.switcherLabel}>Inspect lot passport:</span>
+      <nav
+        className={`${styles.lotSwitcher} no-print`}
+        aria-label={isId ? 'Pilih contoh lot ekspor' : 'Switch sample export lot'}
+      >
+        <span className={styles.switcherLabel}>
+          {isId ? 'Periksa paspor lot:' : 'Inspect lot passport:'}
+        </span>
         <div className={styles.switcherTabs}>
           {DEMO_LOT_TABS.map((tab) => {
             const active = tab.id === lot.id;
@@ -99,7 +118,7 @@ export default async function PassportPage({ params }: PassportPageProps) {
                 href={`/passport/${encodeURIComponent(tab.id)}`}
                 className={`${styles.switcherTab} ${active ? styles.switcherTabActive : ''}`}
               >
-                <span>{tab.label}</span>
+                <span>{isId ? tab.labelId : tab.labelEn}</span>
                 <span className={styles.switcherCode}>{tab.sub}</span>
               </Link>
             );
@@ -110,17 +129,41 @@ export default async function PassportPage({ params }: PassportPageProps) {
       <article className={styles.certificate}>
         <header className={styles.certMasthead}>
           <div className={styles.mastheadTop}>
-            <span className={styles.mastheadEyebrow}>EUDR DIGITAL PRODUCT PASSPORT &middot; INDONESIA</span>
+            <span className={styles.mastheadEyebrow}>
+              {isId
+                ? 'PASPOR PRODUK DIGITAL EUDR · INDONESIA'
+                : 'EUDR DIGITAL PRODUCT PASSPORT · INDONESIA'}
+            </span>
             <div className={styles.topTags}>
               <span className={isReady ? styles.lotStateReady : styles.lotStateBlocked}>
                 <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
-                <span>{isReady ? 'Ready for EU Export' : 'Blocked — Cannot Export'}</span>
+                <span>
+                  {isReady
+                    ? isId
+                      ? 'Siap Ekspor UE'
+                      : 'Ready for EU Export'
+                    : isId
+                      ? 'Diblokir — Tidak Dapat Diekspor'
+                      : 'Blocked — Cannot Export'}
+                </span>
               </span>
               <span className={styles.mastheadBadge}>
-                {lot.crop === 'cocoa' ? 'Cocoa · HS 1801' : 'Coffee · HS 0901'}
+                {lot.crop === 'cocoa'
+                  ? isId
+                    ? 'Kakao · HS 1801'
+                    : 'Cocoa · HS 1801'
+                  : isId
+                    ? 'Kopi · HS 0901'
+                    : 'Coffee · HS 0901'}
               </span>
               <span className={styles.mastheadBadge}>
-                {lot.isExample ? 'Sample data' : 'Live Supabase Record'}
+                {lot.isExample
+                  ? isId
+                    ? 'Data contoh'
+                    : 'Sample data'
+                  : isId
+                    ? 'Data Supabase Langsung'
+                    : 'Live Supabase Record'}
               </span>
             </div>
           </div>
@@ -128,12 +171,17 @@ export default async function PassportPage({ params }: PassportPageProps) {
           <h1 className={styles.title}>{evidence.lotId}</h1>
           <p className={styles.subtitle}>{evidence.lotName}</p>
           <p className={styles.introCopy}>
-            Satellite due-diligence record prepared for{' '}
-            <strong>{lot.exporterName ?? 'Example Exporter'}</strong> via{' '}
+            {isId ? 'Catatan uji tuntas satelit disiapkan untuk ' : 'Satellite due-diligence record prepared for '}
+            <strong>{lot.exporterName ?? 'Example Exporter'}</strong>{' '}
+            {isId ? 'melalui ' : 'via '}
             <strong>{lot.cooperativeName ?? 'Example Cooperative'}</strong>.{' '}
             {isReady
-              ? 'Every plot in this lot passed post-2020 forest screening and is eligible for EU TRACES Due Diligence submission.'
-              : 'Automatic export lock active: one or more plots failed screening or require unresolved evidence.'}
+              ? isId
+                ? 'Setiap lahan dalam lot ini lolos pemeriksaan hutan pasca-2020 dan memenuhi syarat untuk pengajuan Uji Tuntas EU TRACES.'
+                : 'Every plot in this lot passed post-2020 forest screening and is eligible for EU TRACES Due Diligence submission.'
+              : isId
+                ? 'Kunci ekspor otomatis aktif: satu atau lebih lahan gagal dalam pemeriksaan atau membutuhkan bukti tambahan.'
+                : 'Automatic export lock active: one or more plots failed screening or require unresolved evidence.'}
           </p>
         </header>
 
@@ -149,8 +197,12 @@ export default async function PassportPage({ params }: PassportPageProps) {
         </div>
 
         {!isReady && evaluation.blockingPlots.length > 0 ? (
-          <section className={styles.blockedBanner} role="alert" aria-label="Blocking reason">
-            <strong>Shipment Export Blocked</strong>
+          <section
+            className={styles.blockedBanner}
+            role="alert"
+            aria-label={isId ? 'Alasan pemblokiran' : 'Blocking reason'}
+          >
+            <strong>{isId ? 'Ekspor Pengiriman Diblokir' : 'Shipment Export Blocked'}</strong>
             <ul className={styles.blockingList}>
               {evaluation.blockingPlots.map((bp) => {
                 const screen = screens[bp.plotId];
@@ -158,7 +210,9 @@ export default async function PassportPage({ params }: PassportPageProps) {
                 return (
                   <li key={bp.plotId}>
                     <strong className={styles.mono}>{bp.plotId}</strong>:{' '}
-                    {pres?.plainGloss ?? bp.reason}
+                    {isId
+                      ? 'Terdeteksi kehilangan tutupan hutan pasca-2020 atau item tinjauan terbuka.'
+                      : pres?.plainGloss ?? bp.reason}
                   </li>
                 );
               })}
@@ -166,68 +220,77 @@ export default async function PassportPage({ params }: PassportPageProps) {
           </section>
         ) : null}
 
-        <section className={styles.kpiStrip} aria-label="Shipment totals">
+        <section className={styles.kpiStrip} aria-label={isId ? 'Ringkasan pengiriman' : 'Shipment totals'}>
           <div className={styles.kpiCell}>
-            <span className={styles.kpiLabel}>Traced Volume</span>
+            <span className={styles.kpiLabel}>{isId ? 'Volume Terlacak' : 'Traced Volume'}</span>
             <strong className={styles.kpiValue}>{totalKg.toLocaleString('en-US')} kg</strong>
           </div>
           <div className={styles.kpiCell}>
-            <span className={styles.kpiLabel}>Mapped Area</span>
+            <span className={styles.kpiLabel}>{isId ? 'Luas Terpetakan' : 'Mapped Area'}</span>
             <strong className={styles.kpiValue}>{totalAreaHa.toFixed(2)} ha</strong>
           </div>
           <div className={styles.kpiCell}>
-            <span className={styles.kpiLabel}>Plots Screened</span>
+            <span className={styles.kpiLabel}>{isId ? 'Lahan Dipindai' : 'Plots Screened'}</span>
             <strong className={styles.kpiValue}>
-              {evaluation.greenCount}/{evaluation.plotCount} Ready
+              {evaluation.greenCount}/{evaluation.plotCount} {isId ? 'Siap' : 'Ready'}
             </strong>
           </div>
           <div className={styles.kpiCell}>
-            <span className={styles.kpiLabel}>Farmer Fee</span>
+            <span className={styles.kpiLabel}>{isId ? 'Biaya Petani' : 'Farmer Fee'}</span>
             <strong className={styles.kpiValue}>Rp 0</strong>
           </div>
         </section>
 
-        <section className={styles.summarySplit} aria-label="Lot metadata and QR verification">
+        <section className={styles.summarySplit} aria-label={isId ? 'Metadata lot dan verifikasi QR' : 'Lot metadata and QR verification'}>
           <dl className={styles.kvList}>
             <div className={styles.kvRow}>
-              <dt>EU Buyer</dt>
+              <dt>{isId ? 'Pembeli UE' : 'EU Buyer'}</dt>
               <dd>{evidence.buyerLabel}</dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>Exporter &amp; Coop</dt>
+              <dt>{isId ? 'Eksportir & Koperasi' : 'Exporter & Coop'}</dt>
               <dd>
                 {lot.exporterName ?? 'Example Exporter'} &middot;{' '}
                 {lot.cooperativeName ?? 'Example Cooperative'}
               </dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>Screening Summary</dt>
+              <dt>{isId ? 'Ringkasan Skrining' : 'Screening Summary'}</dt>
               <dd>
-                {evaluation.plotCount} plots ({evaluation.greenCount} ready, {evaluation.yellowCount}{' '}
-                in review, {evaluation.redCount} blocked)
+                {isId
+                  ? `${evaluation.plotCount} lahan (${evaluation.greenCount} siap, ${evaluation.yellowCount} tinjauan, ${evaluation.redCount} diblokir)`
+                  : `${evaluation.plotCount} plots (${evaluation.greenCount} ready, ${evaluation.yellowCount} in review, ${evaluation.redCount} blocked)`}
               </dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>Sharia Akad Terms</dt>
+              <dt>{isId ? 'Ketentuan Akad Syariah' : 'Sharia Akad Terms'}</dt>
               <dd>{lot.shariaAkad ?? 'Akad Wakalah & Ijarah (Rp 0 Farmer Fee)'}</dd>
             </div>
             <div className={styles.kvRow}>
-              <dt>Evidence SHA-256</dt>
+              <dt>{isId ? 'Hash Bukti SHA-256' : 'Evidence SHA-256'}</dt>
               <dd className={styles.fingerprintHash}>{evidenceHash}</dd>
             </div>
           </dl>
 
-          <aside className={styles.qrBox} aria-label="Lot passport QR code">
+          <aside className={styles.qrBox} aria-label={isId ? 'Kode QR paspor lot' : 'Lot passport QR code'}>
             <div className={styles.qrSvg} dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            <span className={styles.qrCaption}>Scan to verify live status</span>
+            <span className={styles.qrCaption}>
+              {isId ? 'Pindai untuk cek status langsung' : 'Scan to verify live status'}
+            </span>
           </aside>
         </section>
 
-        <section className={styles.evidenceSection} aria-label="Lot-level plot evidence">
+        <section className={styles.evidenceSection} aria-label={isId ? 'Bukti per lahan' : 'Lot-level plot evidence'}>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Per-plot verification (UU PDP pseudonymised)</h2>
+            <h2 className={styles.sectionTitle}>
+              {isId
+                ? 'Verifikasi per lahan (dipseudonimkan sesuai UU PDP)'
+                : 'Per-plot verification (UU PDP pseudonymised)'}
+            </h2>
             <span className={styles.sectionHint}>
-              Coordinates excluded from public passport &middot; click a plot to inspect on satellite
+              {isId
+                ? 'Koordinat disembunyikan di paspor publik · klik lahan untuk cek di peta satelit'
+                : 'Coordinates excluded from public passport · click a plot to inspect on satellite'}
             </span>
           </div>
 
@@ -251,14 +314,20 @@ export default async function PassportPage({ params }: PassportPageProps) {
                       {plotMeta?.name ? (
                         <span className={styles.plotName}>{plotMeta.name}</span>
                       ) : null}
-                      <span className={styles.farmerCodeChip}>Farmer ID: {farmerCode}</span>
+                      <span className={styles.farmerCodeChip}>
+                        {isId ? 'ID Petani:' : 'Farmer ID:'} {farmerCode}
+                      </span>
                       {isSamplePlot ? (
-                        <span className={styles.sampleChip}>Sample plot</span>
+                        <span className={styles.sampleChip}>
+                          {isId ? 'Lahan contoh' : 'Sample plot'}
+                        </span>
                       ) : (
-                        <span className={styles.groundTruthChip}>Ground-truth plot</span>
+                        <span className={styles.groundTruthChip}>
+                          {isId ? 'Lahan acuan nyata' : 'Ground-truth plot'}
+                        </span>
                       )}
                     </div>
-                    {presentation ? (
+                    {presentation && screen ? (
                       <span
                         className={styles.statusBadge}
                         style={{
@@ -268,32 +337,48 @@ export default async function PassportPage({ params }: PassportPageProps) {
                         }}
                       >
                         <span aria-hidden="true">{presentation.symbol}</span>
-                        <span>{presentation.displayLabel}</span>
+                        <span>{getStatusLabelByLang(screen.status, lang)}</span>
                       </span>
                     ) : null}
                   </div>
 
                   <div className={styles.plotMetaRow}>
-                    {plotMeta ? <span>Area: {plotMeta.areaHa.toFixed(2)} ha</span> : null}
-                    {deliveredKg > 0 ? (
-                      <span>Delivered: {deliveredKg.toLocaleString('en-US')} kg</span>
+                    {plotMeta ? (
+                      <span>
+                        {isId ? 'Luas:' : 'Area:'} {plotMeta.areaHa.toFixed(2)} ha
+                      </span>
                     ) : null}
-                    <span>Checked: {formatCheckDate(plotEvidence.checkedAt)}</span>
+                    {deliveredKg > 0 ? (
+                      <span>
+                        {isId ? 'Terkirim:' : 'Delivered:'} {deliveredKg.toLocaleString('en-US')} kg
+                      </span>
+                    ) : null}
+                    <span>
+                      {isId ? 'Dicek:' : 'Checked:'} {formatCheckDate(plotEvidence.checkedAt)}
+                    </span>
                   </div>
 
                   <p className={styles.glossLine}>
-                    {presentation ? presentation.plainGloss : plotEvidence.sentence}
+                    {isId && screen
+                      ? isStatusReady(screen.status)
+                        ? 'Lolos pemeriksaan satelit pasca-2020 dan siap masuk ekspor UE.'
+                        : isStatusReview(screen.status)
+                          ? 'Perlu dokumen tambahan atau foto lapangan untuk konfirmasi kelayakan EUDR.'
+                          : 'Diblokir oleh aturan kepatuhan satelit EUDR.'
+                      : presentation
+                        ? presentation.plainGloss
+                        : plotEvidence.sentence}
                   </p>
 
                   <div className={styles.plotFooter}>
                     <details className={styles.techDetails}>
                       <summary className={styles.techSummary}>
-                        Technical datasets &amp; audit note
+                        {isId ? 'Dataset teknis & catatan audit' : 'Technical datasets & audit note'}
                       </summary>
                       <div className={styles.techBody}>
                         <p className={styles.sentence}>{plotEvidence.sentence}</p>
                         <p className={styles.sourcesLine}>
-                          Datasets: {plotEvidence.sources.join(', ')}
+                          {isId ? 'Dataset:' : 'Datasets:'} {plotEvidence.sources.join(', ')}
                         </p>
                       </div>
                     </details>
@@ -302,7 +387,7 @@ export default async function PassportPage({ params }: PassportPageProps) {
                       href={`/explore?plot=${encodeURIComponent(plotEvidence.plotId)}`}
                       className={styles.buyerLink}
                     >
-                      Buyer map inspection &rarr;
+                      {isId ? 'Inspeksi peta pembeli →' : 'Buyer map inspection →'}
                     </Link>
                   </div>
                 </li>
@@ -312,12 +397,25 @@ export default async function PassportPage({ params }: PassportPageProps) {
         </section>
 
         <footer className={styles.privacyFooter}>
-          <strong>UU PDP &amp; Sharia Fairness Disclosure:</strong> Personal farmer names, phone
-          numbers, and raw GPS coordinates are omitted from this public passport under
-          Indonesia&rsquo;s Personal Data Protection Law (UU PDP); only pseudonymous Farmer IDs and
-          satellite screening verdicts appear here. Farmers pay Rp 0 across the entire compliance
-          lifecycle. The EU importer submits the Due Diligence Statement (DDS); JejakLahan prepares
-          verifiable evidence and GeoJSON files.
+          {isId ? (
+            <>
+              <strong>Keterbukaan UU PDP &amp; Keadilan Syariah:</strong> Nama pribadi petani, nomor
+              telepon, dan koordinat GPS mentah tidak ditampilkan pada paspor publik ini sesuai
+              Undang-Undang Perlindungan Data Pribadi (UU PDP); hanya ID Petani anonim dan status
+              pemeriksaan satelit yang tampil di sini. Petani membayar Rp 0 di seluruh proses
+              kepatuhan. Importir UE mengajukan Due Diligence Statement (DDS); JejakLahan menyiapkan
+              bukti terverifikasi dan berkas GeoJSON.
+            </>
+          ) : (
+            <>
+              <strong>UU PDP &amp; Sharia Fairness Disclosure:</strong> Personal farmer names, phone
+              numbers, and raw GPS coordinates are omitted from this public passport under
+              Indonesia&rsquo;s Personal Data Protection Law (UU PDP); only pseudonymous Farmer IDs and
+              satellite screening verdicts appear here. Farmers pay Rp 0 across the entire compliance
+              lifecycle. The EU importer submits the Due Diligence Statement (DDS); JejakLahan prepares
+              verifiable evidence and GeoJSON files.
+            </>
+          )}
         </footer>
       </article>
     </div>

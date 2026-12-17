@@ -334,23 +334,26 @@ export default function DashboardClient({
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>
-            {userRoleLabel} &middot; LIVE SUPABASE WORKSPACE
+            {userRoleLabel} &middot; {lang === 'id' ? 'RUANG KERJA SUPABASE LANGSUNG' : 'LIVE SUPABASE WORKSPACE'}
           </p>
           <h1 className={styles.title}>
-            {counts.blocked} blocked &middot; {counts.review} in review &middot; {counts.ready} EU-ready
+            {lang === 'id'
+              ? `${counts.blocked} diblokir · ${counts.review} ditinjau · ${counts.ready} siap UE`
+              : `${counts.blocked} blocked · ${counts.review} in review · ${counts.ready} EU-ready`}
           </h1>
           <p className={styles.sub}>
-            {initialLots.length} active export lots &middot; {totalKgTraced.toLocaleString('en-US')} kg
-            beans traced &middot; Phone &rarr; laptop synced via Supabase Realtime
+            {lang === 'id'
+              ? `${initialLots.length} lot ekspor aktif · ${totalKgTraced.toLocaleString('en-US')} kg biji terlacak · Tersinkronisasi langsung via Supabase Realtime`
+              : `${initialLots.length} active export lots · ${totalKgTraced.toLocaleString('en-US')} kg beans traced · Phone → laptop synced via Supabase Realtime`}
           </p>
         </div>
 
         <div className={styles.quickActions}>
           <Link href="/lots" className={styles.goldAction}>
-            Export Lots &amp; GeoJSON &rarr;
+            {lang === 'id' ? 'Lot Ekspor & GeoJSON →' : 'Export Lots & GeoJSON →'}
           </Link>
           <Link href="/review" className={styles.outlineAction}>
-            Compliance Review &rarr;
+            {lang === 'id' ? `Tinjauan Kepatuhan (${counts.review}) →` : `Compliance Review (${counts.review}) →`}
           </Link>
         </div>
       </header>
@@ -363,7 +366,7 @@ export default function DashboardClient({
             onClick={() => setRealtimeNotice(null)}
             className={styles.dismissBtn}
           >
-            Dismiss
+            {lang === 'id' ? 'Tutup' : 'Dismiss'}
           </button>
         </div>
       )}
@@ -371,23 +374,23 @@ export default function DashboardClient({
       <div className={styles.toolbar}>
             <div className={styles.filters}>
               <select
-                aria-label="Filter by crop"
+                aria-label={lang === 'id' ? 'Filter berdasarkan komoditas' : 'Filter by crop'}
                 className={styles.select}
                 value={cropFilter}
                 onChange={(e) => setCropFilter(e.target.value as 'all' | CropType)}
               >
-                <option value="all">All Crops (Coffee &amp; Cocoa)</option>
-                <option value="coffee">Coffee (HS 0901)</option>
-                <option value="cocoa">Cocoa (HS 1801)</option>
+                <option value="all">{lang === 'id' ? 'Semua Komoditas (Kopi & Kakao)' : 'All Crops (Coffee & Cocoa)'}</option>
+                <option value="coffee">{lang === 'id' ? 'Kopi (HS 0901)' : 'Coffee (HS 0901)'}</option>
+                <option value="cocoa">{lang === 'id' ? 'Kakao (HS 1801)' : 'Cocoa (HS 1801)'}</option>
               </select>
 
               <select
-                aria-label="Filter by cooperative"
+                aria-label={lang === 'id' ? 'Filter berdasarkan koperasi' : 'Filter by cooperative'}
                 className={styles.select}
                 value={coopFilter}
                 onChange={(e) => setCoopFilter(e.target.value)}
               >
-                <option value="all">All Cooperatives</option>
+                <option value="all">{lang === 'id' ? 'Semua Koperasi' : 'All Cooperatives'}</option>
                 {cooperatives.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -396,17 +399,17 @@ export default function DashboardClient({
               </select>
 
               <select
-                aria-label="Filter by status"
+                aria-label={lang === 'id' ? 'Filter berdasarkan status' : 'Filter by status'}
                 className={styles.select}
                 value={statusFilter}
                 onChange={(e) =>
                   setStatusFilter(e.target.value as 'all' | 'ready' | 'review' | 'blocked')
                 }
               >
-                <option value="all">All Statuses</option>
-                <option value="ready">Ready</option>
-                <option value="review">Review Required</option>
-                <option value="blocked">Blocked</option>
+                <option value="all">{lang === 'id' ? 'Semua Status' : 'All Statuses'}</option>
+                <option value="ready">{lang === 'id' ? 'Siap Ekspor' : 'Ready'}</option>
+                <option value="review">{lang === 'id' ? 'Perlu Tinjauan' : 'Review Required'}</option>
+                <option value="blocked">{lang === 'id' ? 'Diblokir' : 'Blocked'}</option>
               </select>
 
               <button
@@ -414,7 +417,13 @@ export default function DashboardClient({
                 className={styles.smallBtn}
                 onClick={() => setEnable3D((v) => !v)}
               >
-                {enable3D ? '3D Terrain: On' : '3D Terrain: Off'}
+                {lang === 'id'
+                  ? enable3D
+                    ? 'Medan 3D: Aktif'
+                    : 'Medan 3D: Nonaktif'
+                  : enable3D
+                    ? '3D Terrain: On'
+                    : '3D Terrain: Off'}
               </button>
 
               <button
@@ -426,17 +435,8 @@ export default function DashboardClient({
                   setFitAllVersion((v) => v + 1);
                 }}
               >
-                All ({filteredPlots.length})
+                {lang === 'id' ? `Semua (${filteredPlots.length})` : `All (${filteredPlots.length})`}
               </button>
-            </div>
-
-            <div className={styles.quickActions}>
-              <Link href="/review" className={styles.goldAction}>
-                Compliance Review ({counts.review})
-              </Link>
-              <Link href="/lots" className={styles.outlineAction}>
-                Export EU GeoJSON &rarr;
-              </Link>
             </div>
           </div>
 
@@ -460,7 +460,7 @@ export default function DashboardClient({
                   <span>{p.id}</span>
                   <span className={styles.chipMeta}>
                     {p.crop}
-                    {p.isExample ? ' · sample' : ''}
+                    {p.isExample ? (lang === 'id' ? ' · contoh' : ' · sample') : ''}
                   </span>
                 </button>
               );
@@ -526,10 +526,19 @@ export default function DashboardClient({
 
           <div className={styles.toolsGrid}>
             <section className={styles.toolCard}>
-              <h2>Bulk Import Plots (CSV / GeoJSON)</h2>
+              <h2>{lang === 'id' ? 'Impor Lahan Massal (CSV / GeoJSON)' : 'Bulk Import Plots (CSV / GeoJSON)'}</h2>
               <p>
-                Upload a GeoJSON FeatureCollection or CSV (<code>name,lat,lon,area_ha,crop,farmer_name</code>)
-                to batch-screen smallholder plots server-side.
+                {lang === 'id' ? (
+                  <>
+                    Unggah berkas GeoJSON FeatureCollection atau CSV (<code>name,lat,lon,area_ha,crop,farmer_name</code>)
+                    untuk memindai banyak lahan sekaligus di server.
+                  </>
+                ) : (
+                  <>
+                    Upload a GeoJSON FeatureCollection or CSV (<code>name,lat,lon,area_ha,crop,farmer_name</code>)
+                    to batch-screen smallholder plots server-side.
+                  </>
+                )}
               </p>
               <div className={styles.toolRow}>
                 <input
@@ -545,17 +554,32 @@ export default function DashboardClient({
                   onClick={handleSampleBulkTest}
                   className={styles.goldAction}
                 >
-                  {bulkBusy ? 'Screening...' : 'Run Sample 2-Plot Batch'}
+                  {bulkBusy
+                    ? lang === 'id'
+                      ? 'Memindai...'
+                      : 'Screening...'
+                    : lang === 'id'
+                      ? 'Uji Batch 2 Lahan Contoh'
+                      : 'Run Sample 2-Plot Batch'}
                 </button>
               </div>
               {bulkStatus && <p className={styles.statusNote}>{bulkStatus}</p>}
             </section>
 
             <section className={styles.toolCard}>
-              <h2>Booth Presenter Reset (PIN Protected)</h2>
+              <h2>{lang === 'id' ? 'Reset Demo Booth (Dilindungi PIN)' : 'Booth Presenter Reset (PIN Protected)'}</h2>
               <p>
-                Clears visitor-created demo plots and test deliveries while preserving benchmark
-                plots <code>R01</code>, <code>R02</code>, and core lots.
+                {lang === 'id' ? (
+                  <>
+                    Menghapus lahan uji pengunjung dan pengiriman demo sambil mempertahankan lahan acuan{' '}
+                    <code>R01</code>, <code>R02</code>, dan lot inti.
+                  </>
+                ) : (
+                  <>
+                    Clears visitor-created demo plots and test deliveries while preserving benchmark
+                    plots <code>R01</code>, <code>R02</code>, and core lots.
+                  </>
+                )}
               </p>
               <div className={styles.toolRow}>
                 <input
@@ -570,7 +594,7 @@ export default function DashboardClient({
                   onClick={handlePresenterReset}
                   className={styles.outlineAction}
                 >
-                  Reset Visitor Plots
+                  {lang === 'id' ? 'Reset Lahan Pengunjung' : 'Reset Visitor Plots'}
                 </button>
               </div>
               {resetStatus && <p className={styles.statusNote}>{resetStatus}</p>}

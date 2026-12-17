@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/components/LanguageProvider';
 import expectedScreensJson from '@/fixtures/expected-screens.json';
 import { getStatusPresentation } from '@/lib/format/status';
 import {
@@ -47,6 +48,8 @@ interface DeliveryFeedback {
 const FALLBACK_SCREENS = expectedScreensJson as Record<string, ScreenResult>;
 
 export default function LotsClient() {
+  const { lang } = useLanguage();
+  const isId = lang === 'id';
   const [lots, setLots] = useState<Lot[]>([]);
   const [plotSummaries, setPlotSummaries] = useState<PlotDeliverySummary[]>([]);
   const [screensByPlot, setScreensByPlot] = useState<Record<string, ScreenResult>>(FALLBACK_SCREENS);
@@ -247,44 +250,51 @@ export default function LotsClient() {
       <header className={styles.pageHeader}>
         <div className={styles.headerTop}>
           <div>
-            <p className={styles.eyebrow}>COFFEE (HS 0901) &amp; COCOA (HS 1801) EXPORT LOTS</p>
-            <h1 className={styles.title}>Shipments, GeoJSON Export &amp; Evidence Packs</h1>
+            <p className={styles.eyebrow}>
+              {isId ? 'LOT EKSPOR KOPI (HS 0901) & KAKAO (HS 1801)' : 'COFFEE (HS 0901) & COCOA (HS 1801) EXPORT LOTS'}
+            </p>
+            <h1 className={styles.title}>
+              {isId ? 'Pengiriman, Ekspor GeoJSON & Pak Uji Tuntas' : 'Shipments, GeoJSON Export & Evidence Packs'}
+            </h1>
           </div>
 
-          <div className={styles.cropTabs} role="group" aria-label="Filter lots by commodity">
+          <div
+            className={styles.cropTabs}
+            role="group"
+            aria-label={isId ? 'Filter lot berdasarkan komoditas' : 'Filter lots by commodity'}
+          >
             <button
               type="button"
               onClick={() => setCropFilter('all')}
               className={`${styles.filterBtn} ${cropFilter === 'all' ? styles.filterBtnActive : ''}`}
             >
-              All Lots
+              {isId ? 'Semua Lot' : 'All Lots'}
             </button>
             <button
               type="button"
               onClick={() => setCropFilter('coffee')}
               className={`${styles.filterBtn} ${cropFilter === 'coffee' ? styles.filterBtnActive : ''}`}
             >
-              Coffee (HS 0901)
+              {isId ? 'Kopi (HS 0901)' : 'Coffee (HS 0901)'}
             </button>
             <button
               type="button"
               onClick={() => setCropFilter('cocoa')}
               className={`${styles.filterBtn} ${cropFilter === 'cocoa' ? styles.filterBtnActive : ''}`}
             >
-              Cocoa (HS 1801)
+              {isId ? 'Kakao (HS 1801)' : 'Cocoa (HS 1801)'}
             </button>
           </div>
         </div>
         <p className={styles.lead}>
-          A shipment can leave only when every linked plot is Ready. Each lot checks the 900 kg/ha
-          season volume limit (assumption, to be confirmed), enforces transparent Sharia Akad
-          terms (Rp 0 farmer fee), and exports EU-shaped GeoJSON plus a printable Due Diligence
-          Evidence Pack under the EU Deforestation Regulation (EUDR, 30 December 2026).
+          {isId
+            ? 'Pengiriman hanya dapat dilakukan jika setiap lahan tertaut berstatus Siap. Setiap lot memeriksa batas volume musiman 900 kg/ha, menerapkan Akad Syariah transparan (Rp 0 biaya petani), serta mengekspor berkas GeoJSON UE dan Pak Uji Tuntas cetak sesuai EUDR (30 Desember 2026).'
+            : 'A shipment can leave only when every linked plot is Ready. Each lot checks the 900 kg/ha season volume limit (assumption, to be confirmed), enforces transparent Sharia Akad terms (Rp 0 farmer fee), and exports EU-shaped GeoJSON plus a printable Due Diligence Evidence Pack under the EU Deforestation Regulation (EUDR, 30 December 2026).'}
         </p>
       </header>
 
       {loadError ? <div className={styles.feedbackErr}>{loadError}</div> : null}
-      {loading ? <p className={styles.lead}>Loading shipments…</p> : null}
+      {loading ? <p className={styles.lead}>{isId ? 'Memuat daftar lot…' : 'Loading shipments…'}</p> : null}
 
       {exportFeedback ? (
         <div className={exportFeedback.ok ? styles.feedbackOk : styles.feedbackErr} role="status">
@@ -307,17 +317,22 @@ export default function LotsClient() {
                       <h2 className={styles.lotId}>{evaluation.lot.id}</h2>
                       {meta && (
                         <span className={styles.hsTag}>
-                          {meta.crop === 'cocoa' ? 'Cocoa' : 'Coffee'} &middot; HS {meta.hsCode}
+                          {meta.crop === 'cocoa' ? (isId ? 'Kakao' : 'Cocoa') : isId ? 'Kopi' : 'Coffee'} &middot; HS{' '}
+                          {meta.hsCode}
                         </span>
                       )}
-                      {meta?.isExample && <span className={styles.exampleTag}>Sample data</span>}
+                      {meta?.isExample && (
+                        <span className={styles.exampleTag}>{isId ? 'Data contoh' : 'Sample data'}</span>
+                      )}
                     </div>
                     <p className={styles.lotName}>{evaluation.lot.name}</p>
                     <p className={styles.lotBuyer}>{evaluation.lot.buyerLabel}</p>
                   </div>
                   <span className={isReady ? styles.badgeReady : styles.badgeBlocked}>
                     <span aria-hidden="true">{isReady ? '✓' : '×'}</span>
-                    <span>{isReady ? 'Ready to export' : 'Blocked'}</span>
+                    <span>
+                      {isReady ? (isId ? 'Siap ekspor' : 'Ready to export') : isId ? 'Diblokir' : 'Blocked'}
+                    </span>
                   </span>
                 </div>
 
@@ -326,8 +341,9 @@ export default function LotsClient() {
                 </div>
 
                 <div className={styles.countsRow}>
-                  {evaluation.plotCount} plots: {evaluation.greenCount} ready,{' '}
-                  {evaluation.yellowCount} review, {evaluation.redCount} blocked
+                  {isId
+                    ? `${evaluation.plotCount} lahan: ${evaluation.greenCount} siap, ${evaluation.yellowCount} ditinjau, ${evaluation.redCount} diblokir`
+                    : `${evaluation.plotCount} plots: ${evaluation.greenCount} ready, ${evaluation.yellowCount} review, ${evaluation.redCount} blocked`}
                 </div>
 
                 <div className={styles.plotChips}>
@@ -363,14 +379,18 @@ export default function LotsClient() {
                         >
                           <div className={styles.blockingHeader}>
                             <strong className={styles.mono}>
-                              {bp.plotId} is blocking this shipment
+                              {isId
+                                ? `${bp.plotId} memblokir pengiriman ini`
+                                : `${bp.plotId} is blocking this shipment`}
                             </strong>
                             <button
                               type="button"
                               className={styles.simBtn}
                               onClick={() => handleSimulateRemove(evaluation.lot.id, bp.plotId)}
                             >
-                              Demo: remove {bp.plotId} to preview an export
+                              {isId
+                                ? `Demo: keluarkan ${bp.plotId} untuk pratinjau ekspor`
+                                : `Demo: remove ${bp.plotId} to preview an export`}
                             </button>
                           </div>
                           <p className={styles.blockingReason}>
@@ -384,15 +404,17 @@ export default function LotsClient() {
 
                 {removed.length > 0 ? (
                   <div className={styles.feedbackOk}>
-                    Test preview: removing {removed.join(', ')} makes this lot{' '}
-                    <strong>{isReady ? 'Ready to export' : 'Blocked'}</strong> (real data
-                    unchanged).{' '}
+                    {isId ? `Pratinjau: mengeluarkan ${removed.join(', ')} membuat lot ini ` : `Test preview: removing ${removed.join(', ')} makes this lot `}
+                    <strong>
+                      {isReady ? (isId ? 'Siap ekspor' : 'Ready to export') : isId ? 'Diblokir' : 'Blocked'}
+                    </strong>{' '}
+                    ({isId ? 'data asli tidak berubah' : 'real data unchanged'}).{' '}
                     <button
                       type="button"
                       className={styles.simBtn}
                       onClick={() => handleResetSimulation(evaluation.lot.id)}
                     >
-                      Undo preview
+                      {isId ? 'Batalkan pratinjau' : 'Undo preview'}
                     </button>
                   </div>
                 ) : null}
@@ -405,22 +427,28 @@ export default function LotsClient() {
                     onClick={() => handleExportEuFile(evaluation.lot.id)}
                   >
                     {exportingLotId === evaluation.lot.id
-                      ? 'Building EU GeoJSON…'
+                      ? isId
+                        ? 'Membuat GeoJSON UE…'
+                        : 'Building EU GeoJSON…'
                       : isReady
-                        ? 'Download EU GeoJSON'
-                        : 'Blocked — Cannot Export'}
+                        ? isId
+                          ? 'Unduh GeoJSON UE'
+                          : 'Download EU GeoJSON'
+                        : isId
+                          ? 'Diblokir — Tidak Dapat Ekspor'
+                          : 'Blocked — Cannot Export'}
                   </button>
                   <Link
                     href={`/lots/${encodeURIComponent(evaluation.lot.id)}/print`}
                     className={styles.secondaryBtn}
                   >
-                    Print Evidence Pack
+                    {isId ? 'Cetak Pak Bukti' : 'Print Evidence Pack'}
                   </Link>
                   <Link
                     href={`/passport/${encodeURIComponent(evaluation.lot.id)}`}
                     className={styles.secondaryBtn}
                   >
-                    QR Passport &rarr;
+                    {isId ? 'Paspor QR →' : 'QR Passport →'}
                   </Link>
                 </div>
               </article>
@@ -431,17 +459,20 @@ export default function LotsClient() {
 
       <section className={styles.section} aria-label="Plot delivery yield caps">
         <div className={styles.yieldHeader}>
-          <h2 className={styles.sectionTitle}>Yield-Cap Enforcement (900 kg/ha)</h2>
+          <h2 className={styles.sectionTitle}>
+            {isId ? 'Penegakan Batas Panen (900 kg/ha)' : 'Yield-Cap Enforcement (900 kg/ha)'}
+          </h2>
           <p className={styles.lead}>
-            Each plot tracks annual delivered weight against its projected area cap (900 kg/ha,
-            assumption to be confirmed).
+            {isId
+              ? 'Setiap lahan melacak berat panen tahunan terhadap batas luas terproyeksi (900 kg/ha).'
+              : 'Each plot tracks annual delivered weight against its projected area cap (900 kg/ha, assumption to be confirmed).'}
           </p>
         </div>
 
         <form className={styles.deliveryForm} onSubmit={handleDeliverySubmit}>
           <div className={styles.field}>
             <label htmlFor="delivery-plot" className={styles.label}>
-              Plot
+              {isId ? 'Lahan' : 'Plot'}
             </label>
             <select
               id="delivery-plot"
@@ -451,7 +482,7 @@ export default function LotsClient() {
             >
               {plotSummaries.map((summary) => (
                 <option key={summary.plotId} value={summary.plotId}>
-                  {summary.plotId} ({summary.remainingKg} kg left)
+                  {summary.plotId} ({summary.remainingKg} kg {isId ? 'tersisa' : 'left'})
                 </option>
               ))}
             </select>
@@ -459,7 +490,7 @@ export default function LotsClient() {
 
           <div className={styles.field}>
             <label htmlFor="delivery-kg" className={styles.label}>
-              Kg to test
+              {isId ? 'Berat uji (kg)' : 'Kg to test'}
             </label>
             <input
               id="delivery-kg"
@@ -473,7 +504,13 @@ export default function LotsClient() {
           </div>
 
           <button type="submit" className={styles.primaryBtn} disabled={submittingDelivery}>
-            {submittingDelivery ? 'Checking…' : 'Simulate yield-cap check'}
+            {submittingDelivery
+              ? isId
+                ? 'Memeriksa…'
+                : 'Checking…'
+              : isId
+                ? 'Simulasi cek batas panen'
+                : 'Simulate yield-cap check'}
           </button>
         </form>
 
@@ -490,12 +527,12 @@ export default function LotsClient() {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Plot</th>
-                <th>Area (ha)</th>
-                <th>Delivered (kg)</th>
-                <th>Season Cap (kg)</th>
-                <th>Remaining (kg)</th>
-                <th>Utilization</th>
+                <th>{isId ? 'Lahan' : 'Plot'}</th>
+                <th>{isId ? 'Luas (ha)' : 'Area (ha)'}</th>
+                <th>{isId ? 'Terkirim (kg)' : 'Delivered (kg)'}</th>
+                <th>{isId ? 'Batas Musiman (kg)' : 'Season Cap (kg)'}</th>
+                <th>{isId ? 'Tersisa (kg)' : 'Remaining (kg)'}</th>
+                <th>{isId ? 'Pemakaian' : 'Utilization'}</th>
               </tr>
             </thead>
             <tbody>

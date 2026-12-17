@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useLanguage } from '@/components/LanguageProvider';
 import styles from '../app/passport/[lotId]/passport.module.css';
 
 interface PassportActionsProps {
@@ -18,6 +19,8 @@ export default function PassportActions({
   hash,
   blockingIds,
 }: PassportActionsProps) {
+  const { lang } = useLanguage();
+  const isId = lang === 'id';
   const [downloading, setDownloading] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -27,7 +30,9 @@ export default function PassportActions({
     if (!isReady) {
       setFeedback({
         ok: false,
-        text: `Export refused: blocked by ${blockingIds.join(', ') || 'an unresolved plot'}.`,
+        text: isId
+          ? `Ekspor ditolak: diblokir oleh ${blockingIds.join(', ') || 'lahan yang belum tuntas'}.`
+          : `Export refused: blocked by ${blockingIds.join(', ') || 'an unresolved plot'}.`,
       });
       return;
     }
@@ -45,8 +50,13 @@ export default function PassportActions({
           ok: false,
           text:
             err?.blockingPlotIds && err.blockingPlotIds.length > 0
-              ? `Blocked by ${err.blockingPlotIds.join(', ')}. EU GeoJSON export refused.`
-              : err?.error ?? `Could not export GeoJSON (HTTP ${res.status}).`,
+              ? isId
+                ? `Diblokir oleh ${err.blockingPlotIds.join(', ')}. Ekspor GeoJSON UE ditolak.`
+                : `Blocked by ${err.blockingPlotIds.join(', ')}. EU GeoJSON export refused.`
+              : err?.error ??
+                (isId
+                  ? `Tidak dapat mengekspor GeoJSON (HTTP ${res.status}).`
+                  : `Could not export GeoJSON (HTTP ${res.status}).`),
         });
         return;
       }
@@ -67,12 +77,16 @@ export default function PassportActions({
 
       setFeedback({
         ok: true,
-        text: `Downloaded ${lotId}.geojson (${count} EU TRACES features).`,
+        text: isId
+          ? `Berhasil mengunduh ${lotId}.geojson (${count} fitur EU TRACES).`
+          : `Downloaded ${lotId}.geojson (${count} EU TRACES features).`,
       });
     } catch {
       setFeedback({
         ok: false,
-        text: 'Unable to reach the GeoJSON export service.',
+        text: isId
+          ? 'Tidak dapat terhubung ke layanan ekspor GeoJSON.'
+          : 'Unable to reach the GeoJSON export service.',
       });
     } finally {
       setDownloading(false);
@@ -85,7 +99,10 @@ export default function PassportActions({
       setCopiedHash(true);
       setTimeout(() => setCopiedHash(false), 2000);
     } catch {
-      setFeedback({ ok: false, text: 'Clipboard unavailable in this browser.' });
+      setFeedback({
+        ok: false,
+        text: isId ? 'Papan klip tidak tersedia di peramban ini.' : 'Clipboard unavailable in this browser.',
+      });
     }
   }
 
@@ -99,7 +116,10 @@ export default function PassportActions({
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      setFeedback({ ok: false, text: 'Clipboard unavailable in this browser.' });
+      setFeedback({
+        ok: false,
+        text: isId ? 'Papan klip tidak tersedia di peramban ini.' : 'Clipboard unavailable in this browser.',
+      });
     }
   }
 
@@ -112,24 +132,46 @@ export default function PassportActions({
           disabled={!isReady || downloading}
           title={
             isReady
-              ? `Download EU-shaped GeoJSON for ${lotId}`
-              : `Export disabled while blocked by ${blockingIds.join(', ') || 'a plot'}`
+              ? isId
+                ? `Unduh GeoJSON format UE untuk ${lotId}`
+                : `Download EU-shaped GeoJSON for ${lotId}`
+              : isId
+                ? `Ekspor dinonaktifkan karena diblokir oleh ${blockingIds.join(', ') || 'sebuah lahan'}`
+                : `Export disabled while blocked by ${blockingIds.join(', ') || 'a plot'}`
           }
           className={isReady ? styles.exportBtn : styles.exportBtnBlocked}
         >
           {downloading
-            ? 'Building EU GeoJSON…'
+            ? isId
+              ? 'Membuat GeoJSON UE…'
+              : 'Building EU GeoJSON…'
             : isReady
-              ? 'Download EU GeoJSON'
-              : 'Export Blocked'}
+              ? isId
+                ? 'Unduh GeoJSON UE'
+                : 'Download EU GeoJSON'
+              : isId
+                ? 'Ekspor Diblokir'
+                : 'Export Blocked'}
         </button>
 
         <button type="button" onClick={handleCopyHash} className={styles.secondaryActionBtn}>
-          {copiedHash ? 'Copied hash ✓' : 'Copy SHA-256'}
+          {copiedHash
+            ? isId
+              ? 'Hash disalin ✓'
+              : 'Copied hash ✓'
+            : isId
+              ? 'Salin SHA-256'
+              : 'Copy SHA-256'}
         </button>
 
         <button type="button" onClick={handleCopyLink} className={styles.secondaryActionBtn}>
-          {copiedLink ? 'Copied link ✓' : 'Copy Passport Link'}
+          {copiedLink
+            ? isId
+              ? 'Tautan disalin ✓'
+              : 'Copied link ✓'
+            : isId
+              ? 'Salin Tautan Paspor'
+              : 'Copy Passport Link'}
         </button>
       </div>
 

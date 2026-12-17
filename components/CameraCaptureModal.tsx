@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useLanguage } from '@/components/LanguageProvider';
 import styles from './CameraCaptureModal.module.css';
 
 interface CameraCaptureModalProps {
@@ -14,6 +15,8 @@ export default function CameraCaptureModal({
   onClose,
   onCapture,
 }: CameraCaptureModalProps) {
+  const { lang } = useLanguage();
+  const isId = lang === 'id';
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -53,7 +56,9 @@ export default function CameraCaptureModal({
       ) {
         setStarting(false);
         setCameraError(
-          'Live browser camera is unavailable on this device. Use the device camera button below instead.'
+          isId
+            ? 'Kamera langsung peramban tidak tersedia di perangkat ini. Gunakan tombol kamera perangkat di bawah.'
+            : 'Live browser camera is unavailable on this device. Use the device camera button below instead.'
         );
         return;
       }
@@ -81,8 +86,12 @@ export default function CameraCaptureModal({
       } catch (err) {
         const msg =
           err instanceof Error && err.name === 'NotAllowedError'
-            ? 'Camera permission was blocked. Allow camera access or capture via your device camera below.'
-            : 'Could not start camera preview. You can still use your device camera below.';
+            ? isId
+              ? 'Izin kamera diblokir. Izinkan akses kamera atau ambil foto melalui kamera perangkat di bawah.'
+              : 'Camera permission was blocked. Allow camera access or capture via your device camera below.'
+            : isId
+              ? 'Pratinjau kamera gagal dimulai. Anda tetap dapat menggunakan kamera perangkat di bawah.'
+              : 'Could not start camera preview. You can still use your device camera below.';
         setCameraError(msg);
       } finally {
         if (!cancelled) setStarting(false);
@@ -95,7 +104,7 @@ export default function CameraCaptureModal({
       cancelled = true;
       stopStream();
     };
-  }, [open, facingMode, stopStream]);
+  }, [open, facingMode, stopStream, isId]);
 
   if (!open) return null;
 
@@ -138,7 +147,9 @@ export default function CameraCaptureModal({
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Capture field photo">
       <div className={styles.modal}>
         <div className={styles.header}>
-          <h2 className={styles.title}>Capture Field Photo (Rule 5)</h2>
+          <h2 className={styles.title}>
+            {isId ? 'Ambil Foto Lapangan (Aturan R5)' : 'Capture Field Photo (Rule 5)'}
+          </h2>
           <button
             type="button"
             onClick={() => {
@@ -147,7 +158,7 @@ export default function CameraCaptureModal({
             }}
             className={styles.closeBtn}
           >
-            Cancel
+            {isId ? 'Batal' : 'Cancel'}
           </button>
         </div>
 
@@ -156,7 +167,7 @@ export default function CameraCaptureModal({
             <div className={styles.errorBox}>
               <span>{cameraError}</span>
               <label className={styles.fallbackLabel}>
-                Open Device Camera
+                {isId ? 'Buka Kamera Perangkat' : 'Open Device Camera'}
                 <input
                   type="file"
                   accept="image/*"
@@ -170,14 +181,20 @@ export default function CameraCaptureModal({
             <>
               <video ref={videoRef} playsInline muted className={styles.video} />
               {starting && !ready && (
-                <p className={styles.statusText}>Starting camera viewfinder…</p>
+                <p className={styles.statusText}>
+                  {isId ? 'Membuka jendela bidik kamera…' : 'Starting camera viewfinder…'}
+                </p>
               )}
             </>
           )}
         </div>
 
         <div className={styles.footer}>
-          <p className={styles.note}>Current crop cover only — never alters 2020 baseline.</p>
+          <p className={styles.note}>
+            {isId
+              ? 'Hanya mencatat tutupan tanam saat ini — tidak mengubah dasar hutan 2020.'
+              : 'Current crop cover only — never alters 2020 baseline.'}
+          </p>
           <div className={styles.actions}>
             {!cameraError && (
               <>
@@ -188,7 +205,7 @@ export default function CameraCaptureModal({
                   }
                   className={styles.switchBtn}
                 >
-                  Flip Camera
+                  {isId ? 'Balik Kamera' : 'Flip Camera'}
                 </button>
                 <button
                   type="button"
@@ -196,7 +213,7 @@ export default function CameraCaptureModal({
                   onClick={handleSnap}
                   className={styles.captureBtn}
                 >
-                  Capture Photo
+                  {isId ? 'Ambil Foto' : 'Capture Photo'}
                 </button>
               </>
             )}

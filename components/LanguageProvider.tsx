@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DICTIONARY, type DictKeys, type Lang } from '@/lib/i18n/dictionary';
 
@@ -22,6 +23,7 @@ export function LanguageProvider({
   initialLang?: Lang;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [lang, setLangState] = useState<Lang>(initialLang);
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export function LanguageProvider({
       const saved = window.localStorage.getItem('jl_lang');
       if (saved === 'en' || saved === 'id') {
         setLangState(saved);
+        document.cookie = `jl_lang=${saved}; path=/; max-age=31536000; samesite=lax`;
       }
     } catch {
       // Ignore storage access issues
@@ -43,6 +46,7 @@ export function LanguageProvider({
     } catch {
       // Ignore storage/cookie failures
     }
+    router.refresh();
   };
 
   const t = (key: DictKeys): string => DICTIONARY[lang][key] ?? DICTIONARY.en[key];

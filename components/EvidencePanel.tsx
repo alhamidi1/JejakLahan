@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import CameraCaptureModal from '@/components/CameraCaptureModal';
+import { useLanguage } from '@/components/LanguageProvider';
 import { compressImageFile, localIsoDate } from '@/lib/client/image';
 import {
   formatCheckDate,
   formatClearancePlainGuidance,
+  getStatusLabelByLang,
   getStatusPresentation,
   getStatusStyle,
   isStatusBlocked,
   isStatusReady,
-  isStatusReview,
 } from '@/lib/format/status';
 import {
   FARM_PHOTO_CLASSES,
@@ -61,22 +62,39 @@ interface PhotoCheckDisplay {
   } | null;
 }
 
-const BASELINE_PHOTO_WARNING =
+const BASELINE_PHOTO_WARNING_EN =
   'A recent photo only shows what is on the plot today. It cannot prove what was there in 2020 and never overrides post-2020 forest loss.';
+const BASELINE_PHOTO_WARNING_ID =
+  'Foto terbaru hanya menunjukkan kondisi lahan hari ini. Foto ini tidak dapat membuktikan tutupan lahan 2020 dan tidak pernah membatalkan blokir kehilangan hutan pasca-2020.';
 
-const LIVE_SCREEN_STAGES = [
+const LIVE_SCREEN_STAGES_EN = [
   'Checking forest loss after 2020 (Hansen/UMD GLAD)…',
   'Checking 2020 canopy baseline (Hansen/UMD)…',
   'Checking protected areas & state forest (WDPA / IDN)…',
   'Checking recent satellite alerts (GLAD-L, GLAD-S2, RADD)…',
 ] as const;
 
-const CLEAN_RULE_TITLES: Record<RuleId, string> = {
+const LIVE_SCREEN_STAGES_ID = [
+  'Memeriksa kehilangan hutan pasca-2020 (Hansen/UMD GLAD)…',
+  'Memeriksa dasar kanopi 2020 (Hansen/UMD)…',
+  'Memeriksa kawasan lindung & kawasan hutan (WDPA / IDN)…',
+  'Memeriksa peringatan satelit terbaru (GLAD-L, GLAD-S2, RADD)…',
+] as const;
+
+const CLEAN_RULE_TITLES_EN: Record<RuleId, string> = {
   R1: 'Forest loss after 2020',
   R2: '2020 forest baseline',
   R3: 'Legal right to farm',
   R4: 'Farm record & recent alerts',
   R5: 'Field photo check',
+};
+
+const CLEAN_RULE_TITLES_ID: Record<RuleId, string> = {
+  R1: 'Kehilangan hutan pasca-2020',
+  R2: 'Dasar hutan 2020',
+  R3: 'Legalitas hak garap',
+  R4: 'Catatan lahan & peringatan',
+  R5: 'Cek foto lapangan',
 };
 
 function isHitSourceUnavailable(hit: RuleHit): boolean {
@@ -101,49 +119,74 @@ function formatSentenceForDisplay(sentence: string, hasR3DemoUnavailable: boolea
   );
 }
 
-function getHitStatusLabel(status: PlotStatus, cleared?: boolean, r3Demo?: boolean): string {
-  if (cleared) return '✓ Cleared';
-  if (r3Demo) return '! Not checked';
-  if (isStatusReady(status)) return '✓ Passed';
-  if (isStatusBlocked(status)) return '× Failed';
-  return '! Needs review';
+function getHitStatusLabel(
+  status: PlotStatus,
+  isId: boolean,
+  cleared?: boolean,
+  r3Demo?: boolean
+): string {
+  if (cleared) return isId ? '✓ Tuntas' : '✓ Cleared';
+  if (r3Demo) return isId ? '! Belum dicek' : '! Not checked';
+  if (isStatusReady(status)) return isId ? '✓ Lolos' : '✓ Passed';
+  if (isStatusBlocked(status)) return isId ? '× Gagal' : '× Failed';
+  return isId ? '! Perlu tinjauan' : '! Needs review';
 }
 
-function formatPlainHitReason(hit: RuleHit, r3Demo: boolean): string {
+function formatPlainHitReason(hit: RuleHit, r3Demo: boolean, isId: boolean): string {
   if (r3Demo) {
-    return 'Protected-area overlap was not checked automatically in this demo.';
+    return isId
+      ? 'Tumpang-tindih kawasan lindung belum dicek otomatis di mode demo.'
+      : 'Protected-area overlap was not checked automatically in this demo.';
   }
   if (isHitSourceUnavailable(hit)) {
-    return 'This satellite dataset could not be reached, so the plot stays in review.';
+    return isId
+      ? 'Sumber data satelit ini sedang tidak dapat dijangkau, sehingga lahan ditahan untuk ditinjau.'
+      : 'This satellite dataset could not be reached, so the plot stays in review.';
   }
   if (hit.rule === 'R1' && isStatusBlocked(hit.status)) {
-    const ha = typeof hit.hectares === 'number' ? `${hit.hectares} ha of` : 'Post-2020';
-    const yrs = hit.years && hit.years.length > 0 ? ` in ${hit.years.join(', ')}` : '';
-    return `Satellite records show ${ha} tree-cover loss${yrs} after 31 Dec 2020.`;
+    const ha = typeof hit.hectares === 'number' ? `${hit.hectares} ha` : '';
+    const yrs = hit.years && hit.years.length > 0 ? hit.years.join(', ') : '';
+    return isId
+      ? `Rekaman satelit mendeteksi ${ha ? `${ha} ` : ''}kehilangan tutupan pohon${yrs ? ` pada ${yrs}` : ''} setelah 31 Des 2020.`
+      : `Satellite records show ${ha ? `${ha} of` : 'Post-2020'} tree-cover loss${yrs ? ` in ${yrs}` : ''} after 31 Dec 2020.`;
   }
   if (hit.rule === 'R1' && isStatusReady(hit.status)) {
-    return 'No tree-cover loss detected after the 31 Dec 2020 cutoff.';
+    return isId
+      ? 'Tidak terdeteksi kehilangan tutupan pohon setelah batas 31 Des 2020.'
+      : 'No tree-cover loss detected after the 31 Dec 2020 cutoff.';
   }
   if (hit.rule === 'R2' && isStatusReady(hit.status)) {
-    return 'Land was already non-forest or cultivated before 31 Dec 2020.';
+    return isId
+      ? 'Lahan sudah non-hutan atau telah diusahakan sebelum 31 Des 2020.'
+      : 'Land was already non-forest or cultivated before 31 Dec 2020.';
   }
   if (hit.rule === 'R3' && isStatusReady(hit.status)) {
-    return 'No overlap found with protected areas or state forest land.';
+    return isId
+      ? 'Tidak ada tumpang-tindih dengan kawasan lindung maupun kawasan hutan negara.'
+      : 'No overlap found with protected areas or state forest land.';
   }
   if (hit.rule === 'R4' && isStatusReady(hit.status)) {
-    return 'Registered farm record present with no unexplained disturbance alerts.';
+    return isId
+      ? 'Catatan lahan koperasi terdaftar tanpa peringatan gangguan terbaru.'
+      : 'Registered farm record present with no unexplained disturbance alerts.';
   }
   return hit.reason.charAt(0).toUpperCase() + hit.reason.slice(1) + '.';
 }
 
-function getExportImpactCopy(status: PlotStatus): string {
+function getExportImpactCopy(status: PlotStatus, isId: boolean): string {
   if (isStatusReady(status)) {
-    return 'Export impact: Eligible to join EU export lots and buyer QR passports.';
+    return isId
+      ? 'Dampak ekspor: Memenuhi syarat untuk masuk lot ekspor UE dan paspor QR pembeli.'
+      : 'Export impact: Eligible to join EU export lots and buyer QR passports.';
   }
   if (isStatusBlocked(status)) {
-    return 'Export impact: Automatically blocks any export lot that includes this plot.';
+    return isId
+      ? 'Dampak ekspor: Otomatis memblokir seluruh lot ekspor yang memuat lahan ini.'
+      : 'Export impact: Automatically blocks any export lot that includes this plot.';
   }
-  return 'Export impact: Held from export until the open review item below is resolved.';
+  return isId
+    ? 'Dampak ekspor: Ditahan dari ekspor hingga item tinjauan di bawah ini diselesaikan.'
+    : 'Export impact: Held from export until the open review item below is resolved.';
 }
 
 function isFarmClassName(value: string): value is PhotoClass {
@@ -159,6 +202,11 @@ export function EvidencePanel({
   onScreenUpdated,
   onRestoreCached,
 }: EvidencePanelProps) {
+  const { lang } = useLanguage();
+  const isId = lang === 'id';
+  const liveStages = isId ? LIVE_SCREEN_STAGES_ID : LIVE_SCREEN_STAGES_EN;
+  const ruleTitles = isId ? CLEAN_RULE_TITLES_ID : CLEAN_RULE_TITLES_EN;
+
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveStageIndex, setLiveStageIndex] = useState(0);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -189,22 +237,25 @@ export function EvidencePanel({
     }
     const interval = setInterval(() => {
       setLiveStageIndex((prev) =>
-        prev + 1 < LIVE_SCREEN_STAGES.length ? prev + 1 : prev
+        prev + 1 < liveStages.length ? prev + 1 : prev
       );
     }, 6000);
     return () => clearInterval(interval);
-  }, [liveLoading]);
+  }, [liveLoading, liveStages.length]);
 
   if (!plot || !screen) {
     return (
-      <section className={styles.panel} aria-label="Plot evidence panel">
+      <section className={styles.panel} aria-label={isId ? 'Panel bukti lahan' : 'Plot evidence panel'}>
         <div className={styles.panelBody}>
           <div className={styles.emptyState}>
-            <span className={styles.metaBadge}>Plot Inspector</span>
-            <h2 className={styles.emptyTitle}>Select a plot to view its EUDR check</h2>
+            <span className={styles.metaBadge}>{isId ? 'Inspektor Lahan' : 'Plot Inspector'}</span>
+            <h2 className={styles.emptyTitle}>
+              {isId ? 'Pilih lahan untuk melihat cek EUDR' : 'Select a plot to view its EUDR check'}
+            </h2>
             <p className={styles.emptyCopy}>
-              Click any plot chip above or polygon on the satellite map to view why it is ready,
-              under review, or blocked, or to run a live satellite check.
+              {isId
+                ? 'Klik chip lahan di atas atau poligon di peta satelit untuk melihat status Siap, Tinjauan, atau Diblokir, serta menjalankan cek satelit langsung.'
+                : 'Click any plot chip above or polygon on the satellite map to view why it is ready, under review, or blocked, or to run a live satellite check.'}
             </p>
           </div>
         </div>
@@ -256,7 +307,10 @@ export function EvidencePanel({
       if (!response.ok || !payload.status || !Array.isArray(payload.hits) || !payload.checkedAt) {
         if (activePlotIdRef.current === targetPlotId) {
           setLiveError(
-            payload.error || 'The live satellite check did not succeed. Showing the saved check.'
+            payload.error ||
+              (isId
+                ? 'Pemeriksaan satelit langsung gagal. Menampilkan hasil tersimpan.'
+                : 'The live satellite check did not succeed. Showing the saved check.')
           );
         }
         return;
@@ -273,13 +327,21 @@ export function EvidencePanel({
       const nextOnlyR3 =
         nextUnavailableHits.length > 0 && nextUnavailableHits.every(isR3DemoUnavailable);
       const notice = nextOnlyR3
-        ? 'Protected areas (R3) are not checked automatically in this demo.'
+        ? isId
+          ? 'Kawasan lindung (R3) belum dicek otomatis dalam demo ini.'
+          : 'Protected areas (R3) are not checked automatically in this demo.'
         : nextUnavailableHits.length > 0
-          ? 'One satellite source could not be reached; held for manual check.'
+          ? isId
+            ? 'Salah satu sumber satelit tidak terjangkau; ditahan untuk tinjauan manual.'
+            : 'One satellite source could not be reached; held for manual check.'
           : payload.mode === 'cached'
-            ? 'Showing saved snapshot check.'
+            ? isId
+              ? 'Menampilkan hasil skrining tersimpan.'
+              : 'Showing saved snapshot check.'
             : payload.cached
-              ? 'Showing 24h cached live satellite check.'
+              ? isId
+                ? 'Menampilkan hasil cache satelit langsung (24 jam).'
+                : 'Showing 24h cached live satellite check.'
               : null;
 
       onScreenUpdated(targetPlotId, updatedResult, {
@@ -290,7 +352,11 @@ export function EvidencePanel({
       });
     } catch {
       if (activePlotIdRef.current === targetPlotId) {
-        setLiveError('Could not reach the screening server. Try again.');
+        setLiveError(
+          isId
+            ? 'Tidak dapat menghubungi server skrining. Coba lagi.'
+            : 'Could not reach the screening server. Try again.'
+        );
       }
     } finally {
       setLiveLoading(false);
@@ -418,15 +484,23 @@ export function EvidencePanel({
     const hasActiveR3Review = screen!.hits.some((h) => h.rule === 'R3' && !h.cleared);
 
     if (hasActiveR1Block || isStatusBlocked(screen!.status)) {
-      return 'Post-2020 forest loss block remains unchanged: a field photo never clears Rule 1.';
+      return isId
+        ? 'Blokir kehilangan hutan pasca-2020 tetap berlaku: foto lapangan tidak pernah menghapus Aturan R1.'
+        : 'Post-2020 forest loss block remains unchanged: a field photo never clears Rule 1.';
     }
     if (!isFarmClassName(photoClass)) {
-      return 'Held for review: uploaded photo does not clearly show coffee or cocoa.';
+      return isId
+        ? 'Ditahan untuk tinjauan: foto yang diunggah tidak memperlihatkan kopi atau kakao secara jelas.'
+        : 'Held for review: uploaded photo does not clearly show coffee or cocoa.';
     }
     if (hasActiveR3Review) {
-      return `Attached to Rule 4 (${photoClass}). Legal land-right review (Rule 3) remains open.`;
+      return isId
+        ? `Tertaut ke Aturan R4 (${photoClass}). Tinjauan legalitas lahan (Aturan R3) masih terbuka.`
+        : `Attached to Rule 4 (${photoClass}). Legal land-right review (Rule 3) remains open.`;
     }
-    return `Attached to Rule 4: confirms active farm cover (${photoClass}).`;
+    return isId
+      ? `Tertaut ke Aturan R4: mengonfirmasi tutupan kebun aktif (${photoClass}).`
+      : `Attached to Rule 4: confirms active farm cover (${photoClass}).`;
   }
 
   return (
@@ -445,18 +519,24 @@ export function EvidencePanel({
               }}
             >
               <span aria-hidden="true">{presentation.symbol}</span>
-              <span>{presentation.displayLabel}</span>
+              <span>{getStatusLabelByLang(screen.status, lang)}</span>
             </span>
           </div>
 
           <div className={styles.tagGroup}>
             {isSamplePlot ? (
-              <span className={styles.samplePill}>Sample plot</span>
+              <span className={styles.samplePill}>{isId ? 'Lahan contoh' : 'Sample plot'}</span>
             ) : (
-              <span className={styles.realPill}>Ground-truth plot</span>
+              <span className={styles.realPill}>{isId ? 'Lahan acuan nyata' : 'Ground-truth plot'}</span>
             )}
             <span className={effectiveMode === 'live' && !screenMeta?.cached ? styles.liveTag : styles.cachedTag}>
-              {screenMeta?.cached || effectiveMode !== 'live' ? 'Saved check' : 'Live check'}
+              {screenMeta?.cached || effectiveMode !== 'live'
+                ? isId
+                  ? 'Data tersimpan'
+                  : 'Saved check'
+                : isId
+                  ? 'Cek langsung'
+                  : 'Live check'}
             </span>
           </div>
         </div>
@@ -469,15 +549,15 @@ export function EvidencePanel({
         {/* CLEAN 3-METRIC SUMMARY STRIP */}
         <div className={styles.factsStrip}>
           <div className={styles.factCell}>
-            <span>Plot area</span>
+            <span>{isId ? 'Luas lahan' : 'Plot area'}</span>
             <strong className={styles.tabular}>{plot.areaHa.toFixed(2)} ha</strong>
           </div>
           <div className={styles.factCell}>
-            <span>Cooperative</span>
+            <span>{isId ? 'Koperasi' : 'Cooperative'}</span>
             <strong>{plot.farmName}</strong>
           </div>
           <div className={styles.factCell}>
-            <span>Last checked</span>
+            <span>{isId ? 'Terakhir dicek' : 'Last checked'}</span>
             <strong>{formatCheckDate(screen.checkedAt)}</strong>
           </div>
         </div>
@@ -493,17 +573,23 @@ export function EvidencePanel({
           role="status"
         >
           <p className={styles.plainGloss} style={{ color: presentation.colorHex }}>
-            {presentation.plainGloss}
+            {isId
+              ? isStatusReady(screen.status)
+                ? 'Lahan siap ekspor: memenuhi dasar hutan 2020 dan lolos aturan kehilangan hutan EUDR.'
+                : isStatusBlocked(screen.status)
+                  ? 'Lahan diblokir: rekaman satelit mendeteksi kehilangan hutan setelah batas 31 Des 2020.'
+                  : 'Perlu dokumen atau cek lapangan: ada satu atau lebih item tinjauan sebelum masuk lot ekspor.'
+              : presentation.plainGloss}
           </p>
-          <p className={styles.exportImpact}>{getExportImpactCopy(screen.status)}</p>
+          <p className={styles.exportImpact}>{getExportImpactCopy(screen.status, isId)}</p>
         </div>
 
         {liveLoading && (
           <div className={styles.progressStrip} role="status" aria-live="polite">
             <span className={styles.progressSpinner} aria-hidden="true" />
             <span>
-              <strong>{LIVE_SCREEN_STAGES[liveStageIndex]}</strong> Keeping saved verdict visible
-              until complete.
+              <strong>{liveStages[liveStageIndex]}</strong>{' '}
+              {isId ? 'Menampilkan hasil tersimpan hingga selesai.' : 'Keeping saved verdict visible until complete.'}
             </span>
           </div>
         )}
@@ -511,11 +597,15 @@ export function EvidencePanel({
         {/* SCANNABLE CHECKLIST OF RULES */}
         <div className={styles.subSection}>
           <h3 className={styles.sectionHeading}>
-            Screening breakdown ({screen.hits.length} checks)
+            {isId
+              ? `Rincian skrining (${screen.hits.length} pemeriksaan)`
+              : `Screening breakdown (${screen.hits.length} checks)`}
           </h3>
           {screen.hits.length === 0 ? (
             <p className={styles.cleanNote}>
-              No risk signals triggered as of {formatCheckDate(screen.checkedAt)}.
+              {isId
+                ? `Tidak ada sinyal risiko hingga ${formatCheckDate(screen.checkedAt)}.`
+                : `No risk signals triggered as of ${formatCheckDate(screen.checkedAt)}.`}
             </p>
           ) : (
             <ul className={styles.timelineList}>
@@ -529,7 +619,7 @@ export function EvidencePanel({
                   <li key={`${hit.rule}-${index}`} className={styles.timelineItem}>
                     <div className={styles.hitTop}>
                       <span className={styles.ruleCodePill}>{hit.rule}</span>
-                      <span className={styles.rulePill}>{CLEAN_RULE_TITLES[hit.rule]}</span>
+                      <span className={styles.rulePill}>{ruleTitles[hit.rule]}</span>
                       <span
                         className={styles.hitBadge}
                         style={{
@@ -538,26 +628,31 @@ export function EvidencePanel({
                           borderColor: hitStyle.borderHex,
                         }}
                       >
-                        {getHitStatusLabel(hit.status, hit.cleared, r3Demo)}
+                        {getHitStatusLabel(hit.status, isId, hit.cleared, r3Demo)}
                       </span>
                     </div>
 
-                    <p className={styles.hitSentence}>{formatPlainHitReason(hit, r3Demo)}</p>
+                    <p className={styles.hitSentence}>{formatPlainHitReason(hit, r3Demo, isId)}</p>
 
                     <p className={styles.hitSource}>
-                      Source: {hit.source}
-                      {hit.version ? ` ${hit.version}` : ''} &middot; Checked{' '}
+                      {isId ? 'Sumber:' : 'Source:'} {hit.source}
+                      {hit.version ? ` ${hit.version}` : ''} &middot; {isId ? 'Dicek' : 'Checked'}{' '}
                       {formatCheckDate(hit.checkedAt)}
                       {hit.window ? ` (${hit.window})` : ''}
                     </p>
 
                     {guidance && (
                       <div className={styles.guidanceBox}>
-                        <strong>Next step to clear:</strong> {guidance}
+                        <strong>{isId ? 'Langkah penyelesaian:' : 'Next step to clear:'}</strong>{' '}
+                        {guidance}
                       </div>
                     )}
                     {unavailable && !guidance && (
-                      <p className={styles.hitSource}>Flagged for review — missing sources never pass.</p>
+                      <p className={styles.hitSource}>
+                        {isId
+                          ? 'Ditahan untuk tinjauan — sumber yang gagal tidak pernah diloloskan.'
+                          : 'Flagged for review — missing sources never pass.'}
+                      </p>
                     )}
                   </li>
                 );
@@ -570,7 +665,7 @@ export function EvidencePanel({
         {imagery?.beforeUrl && imagery?.afterUrl && (
           <details className={styles.disclosure} open>
             <summary className={styles.disclosureSummary}>
-              <span>Dated satellite comparison</span>
+              <span>{isId ? 'Perbandingan satelit bertanggal' : 'Dated satellite comparison'}</span>
               <span className={styles.disclosureTag}>
                 {imagery.beforeDate ?? '2021'} vs {imagery.afterDate ?? '2025'}
               </span>
@@ -583,7 +678,9 @@ export function EvidencePanel({
                     alt={`${plot.name} before (${imagery.beforeDate ?? '2021'})`}
                     className={styles.imageryThumb}
                   />
-                  <figcaption>{imagery.beforeDate ?? '27 Jun 2021'} &middot; Before</figcaption>
+                  <figcaption>
+                    {imagery.beforeDate ?? '27 Jun 2021'} &middot; {isId ? 'Sebelum' : 'Before'}
+                  </figcaption>
                 </figure>
                 <figure className={styles.imageryFigure}>
                   <img
@@ -591,7 +688,9 @@ export function EvidencePanel({
                     alt={`${plot.name} after (${imagery.afterDate ?? '2025'})`}
                     className={styles.imageryThumb}
                   />
-                  <figcaption>{imagery.afterDate ?? '11 Jul 2025'} &middot; After</figcaption>
+                  <figcaption>
+                    {imagery.afterDate ?? '11 Jul 2025'} &middot; {isId ? 'Sesudah' : 'After'}
+                  </figcaption>
                 </figure>
               </div>
             </div>
@@ -601,8 +700,12 @@ export function EvidencePanel({
         {/* COLLAPSIBLE TECHNICAL AUDIT DETAILS & SBTN REFERENCE */}
         <details className={styles.disclosure}>
           <summary className={styles.disclosureSummary}>
-            <span>Technical audit log &amp; land-cover layer</span>
-            <span className={styles.disclosureTag}>For EUDR auditors</span>
+            <span>
+              {isId ? 'Log audit teknis & lapisan tutupan lahan' : 'Technical audit log & land-cover layer'}
+            </span>
+            <span className={styles.disclosureTag}>
+              {isId ? 'Untuk auditor EUDR' : 'For EUDR auditors'}
+            </span>
           </summary>
           <div className={styles.disclosureBody}>
             <p className={styles.verdictSentence}>
@@ -611,12 +714,14 @@ export function EvidencePanel({
             {plot.sbtnCited && (
               <dl className={styles.metaGrid}>
                 <div>
-                  <dt>Background reference (not a rule input)</dt>
+                  <dt>
+                    {isId ? 'Referensi latar (bukan penentu aturan)' : 'Background reference (not a rule input)'}
+                  </dt>
                   <dd>
                     {plot.sbtnCited.source} {plot.sbtnCited.version} &middot;{' '}
                     {plot.sbtnCited.natural
-                      ? `Natural forest (${plot.sbtnCited.classification})`
-                      : `Cultivated / non-natural (${plot.sbtnCited.classification})`}
+                      ? `${isId ? 'Hutan alami' : 'Natural forest'} (${plot.sbtnCited.classification})`
+                      : `${isId ? 'Lahan budidaya / non-alami' : 'Cultivated / non-natural'} (${plot.sbtnCited.classification})`}
                   </dd>
                 </div>
               </dl>
@@ -634,13 +739,15 @@ export function EvidencePanel({
           }}
         >
           <summary className={styles.disclosureSummary}>
-            <span>Add a field photo (Rule 5)</span>
-            <span className={styles.disclosureTag}>Confirms current crop cover</span>
+            <span>{isId ? 'Tambah foto lapangan (Aturan R5)' : 'Add a field photo (Rule 5)'}</span>
+            <span className={styles.disclosureTag}>
+              {isId ? 'Konfirmasi tutupan tanam saat ini' : 'Confirms current crop cover'}
+            </span>
           </summary>
 
           <div className={styles.disclosureBody}>
             <div className={styles.warningBox} role="note">
-              {BASELINE_PHOTO_WARNING}
+              {isId ? BASELINE_PHOTO_WARNING_ID : BASELINE_PHOTO_WARNING_EN}
             </div>
 
             <form onSubmit={handlePhotoSubmit} className={styles.photoForm}>
@@ -650,10 +757,10 @@ export function EvidencePanel({
                   onClick={() => setCameraOpen(true)}
                   className={styles.cameraButton}
                 >
-                  Take Photo (Camera)
+                  {isId ? 'Ambil Foto (Kamera)' : 'Take Photo (Camera)'}
                 </button>
                 <label className={styles.uploadButton}>
-                  <span>Upload photo</span>
+                  <span>{isId ? 'Unggah foto' : 'Upload photo'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -668,26 +775,26 @@ export function EvidencePanel({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photoPreviewUrl}
-                    alt="Selected field photo"
+                    alt={isId ? 'Pratinjau foto lapangan' : 'Selected field photo'}
                     className={styles.photoPreviewThumb}
                   />
                   <div className={styles.photoPreviewInfo}>
                     <span className={styles.photoPreviewName}>
-                      {selectedFile?.name || 'Camera capture'}
+                      {selectedFile?.name || (isId ? 'Tangkapan kamera' : 'Camera capture')}
                     </span>
                     <button
                       type="button"
                       onClick={() => selectPhotoFile(null)}
                       className={styles.clearPhotoBtn}
                     >
-                      Remove
+                      {isId ? 'Hapus' : 'Remove'}
                     </button>
                   </div>
                 </div>
               )}
 
               <label className={styles.fieldLabel}>
-                <span>Date taken (within 30 days)</span>
+                <span>{isId ? 'Tanggal pengambilan (maks. 30 hari)' : 'Date taken (within 30 days)'}</span>
                 <input
                   type="date"
                   value={capturedAt}
@@ -702,7 +809,13 @@ export function EvidencePanel({
                 className={styles.secondaryButton}
                 disabled={!selectedFile || photoLoading}
               >
-                {photoLoading ? 'Checking photo…' : 'Analyze field photo'}
+                {photoLoading
+                  ? isId
+                    ? 'Memeriksa foto…'
+                    : 'Checking photo…'
+                  : isId
+                    ? 'Analisis foto lapangan'
+                    : 'Analyze field photo'}
               </button>
             </form>
 
@@ -711,13 +824,17 @@ export function EvidencePanel({
                 {photoResult.unavailable || !photoResult.data ? (
                   <div>
                     <strong className={styles.photoUnavailable}>
-                      Photo check is unavailable right now.
+                      {isId
+                        ? 'Pemeriksaan foto sedang tidak tersedia.'
+                        : 'Photo check is unavailable right now.'}
                     </strong>
                     <p className={styles.photoSub}>
                       {photoResult.message &&
                       photoResult.message !== 'Photo check is unavailable right now.'
                         ? photoResult.message
-                        : 'No photo attached; screening remains unchanged.'}
+                        : isId
+                          ? 'Tidak ada foto tertaut; hasil skrining tetap tidak berubah.'
+                          : 'No photo attached; screening remains unchanged.'}
                     </p>
                   </div>
                 ) : (
@@ -725,11 +842,12 @@ export function EvidencePanel({
                     <div className={styles.photoHeaderRow}>
                       <span className={styles.photoClassBadge}>{photoResult.data.class}</span>
                       <span className={styles.hitDate}>
-                        Captured {formatCheckDate(photoResult.data.capturedAt)}
+                        {isId ? 'Diambil' : 'Captured'} {formatCheckDate(photoResult.data.capturedAt)}
                       </span>
                     </div>
                     <p className={styles.photoField}>
-                      <strong>Observed:</strong> {photoResult.data.visible_evidence}
+                      <strong>{isId ? 'Temuan:' : 'Observed:'}</strong>{' '}
+                      {photoResult.data.visible_evidence}
                     </p>
                     <p className={styles.photoEffect}>
                       {renderPhotoRuleEffect(photoResult.data.class)}
@@ -753,7 +871,13 @@ export function EvidencePanel({
             onClick={handleLiveScreen}
             disabled={liveLoading}
           >
-            {liveLoading ? 'Checking satellite data…' : 'Re-check live satellite data'}
+            {liveLoading
+              ? isId
+                ? 'Memeriksa data satelit…'
+                : 'Checking satellite data…'
+              : isId
+                ? 'Periksa ulang satelit langsung'
+                : 'Re-check live satellite data'}
           </button>
           {effectiveMode === 'live' && onRestoreCached && (
             <button
@@ -764,7 +888,7 @@ export function EvidencePanel({
                 onRestoreCached(plot.id);
               }}
             >
-              Restore saved check
+              {isId ? 'Kembalikan cek tersimpan' : 'Restore saved check'}
             </button>
           )}
         </div>
@@ -772,8 +896,12 @@ export function EvidencePanel({
           <span className={styles.noticePill}>
             {screenMeta?.notice ||
               (onlyR3DemoUnavailable
-                ? 'Protected areas (R3) are not checked automatically in this demo.'
-                : 'A data source was unreachable; flagged for review.')}
+                ? isId
+                  ? 'Kawasan lindung (R3) belum dicek otomatis dalam demo ini.'
+                  : 'Protected areas (R3) are not checked automatically in this demo.'
+                : isId
+                  ? 'Sumber data tidak dapat dijangkau; ditahan untuk tinjauan.'
+                  : 'A data source was unreachable; flagged for review.')}
           </span>
         )}
         {liveError && <p className={styles.errorText}>{liveError}</p>}

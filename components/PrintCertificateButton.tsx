@@ -1,6 +1,9 @@
 'use client';
 
+import { useLanguage } from '@/components/LanguageProvider';
+
 export default function PrintCertificateButton() {
+  const { lang } = useLanguage();
   return (
     <button
       type="button"
@@ -17,7 +20,7 @@ export default function PrintCertificateButton() {
         cursor: 'pointer',
       }}
     >
-      Print / Save PDF
+      {lang === 'id' ? 'Cetak / Simpan PDF' : 'Print / Save PDF'}
     </button>
   );
 }
